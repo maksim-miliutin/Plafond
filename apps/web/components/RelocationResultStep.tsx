@@ -11,6 +11,8 @@ export interface RelocationResultProps
     firstAssumed: boolean;
     basisAssumed: boolean;
     check: RelocationCheck;
+    writable: boolean;
+    onWrite?: () => void;
     onHelp?: () => void;
     onBack?: () => void;
 }
@@ -30,7 +32,7 @@ const fieldNames: Record<RelocationField, string> = {
     index: "l'indice de référence des loyers publié à la signature du bail",
 };
 
-export function RelocationResultStep({ communeName, capped, lease, firstAssumed, basisAssumed, check, onHelp, onBack }: RelocationResultProps)
+export function RelocationResultStep({ communeName, capped, lease, firstAssumed, basisAssumed, check, writable, onWrite, onHelp, onBack }: RelocationResultProps)
 {
     return (
         <main className="screen result">
@@ -47,10 +49,17 @@ export function RelocationResultStep({ communeName, capped, lease, firstAssumed,
                         <a href="../loyer/">Vérifier le plafond du loyer</a>
                     </p>
                 )}
+                {writable && (check.kind === "kept" || check.kind === "indexed") && (
+                    <p>
+                        Si le propriétaire refuse, saisissez d'abord la commission départementale de conciliation&nbsp;: c'est gratuit, et
+                        pour ce décret elle passe avant le juge.
+                    </p>
+                )}
                 <Source check={check} />
             </section>
             <div className="grow" />
             <div className="stack">
+                {writable && <button type="button" className="primary" onClick={onWrite}>Préparer la lettre au propriétaire</button>}
                 {onHelp !== undefined && <button type="button" className="secondary" onClick={onHelp}>Trouver une aide gratuite</button>}
             </div>
             <p className="fine">Une estimation, pas un conseil juridique.</p>

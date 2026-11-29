@@ -6,27 +6,39 @@ import { communeOf } from "../lib/commune-zone";
 import { helpers } from "../lib/help";
 import { labelOf, unpackRegion } from "../lib/region";
 import { nextRelocation, relocationStart, type RelocationEvent, type RelocationStep, type RelocationWorld } from "../lib/relocation-flow";
+import { todayInParis } from "../lib/today";
 import { HelpStep } from "./HelpStep";
+import { LetterAddressStep } from "./LetterAddressStep";
+import { LetterStep } from "./LetterStep";
 import { RelocationFormStep } from "./RelocationFormStep";
 import { RelocationResultStep } from "./RelocationResultStep";
-import { useLogement } from "./useLogement";
+import { rememberAddress, useLogement } from "./useLogement";
 
-export function Relocation({ rules }: { rules: Omit<RelocationWorld, "communes"> & { communes: string } })
+export interface RelocationNeeds
 {
-    const world = useMemo(() => ({ ...rules, communes: unpackRegion(rules.communes) }), [rules]);
+    now: () => Date;
+}
+
+const live: RelocationNeeds = { now: () => new Date() };
+
+export function Relocation({ rules, needs = live }: { rules: Omit<RelocationWorld, "communes" | "on"> & { communes: string }; needs?: RelocationNeeds })
+{
+    const communes = useMemo(() => unpackRegion(rules.communes), [rules.communes]);
     const [step, setStep] = useState<RelocationStep>(relocationStart);
-    const remembered = useLogement()?.commune?.code;
+    const logement = useLogement();
+    const remembered = logement?.commune?.code;
+    const world = { ...rules, communes, on: todayInParis(needs.now()) };
 
     // The link's code, or the home kept on the device, is read in the browser: the page is built once for every commune. An
     // unknown code leaves the choice open.
     useEffect(() =>
     {
-        const commune = communeOf(window.location.search, world.communes, remembered);
+        const commune = communeOf(window.location.search, communes, remembered);
         if (commune !== undefined)
         {
             setStep((current) => current.at === "form" && current.fields.commune === "" ? { ...current, fields: { ...current.fields, commune: labelOf(commune) } } : current);
         }
-    }, [world.communes, remembered]);
+    }, [communes, remembered]);
 
     useEffect(() =>
     {
@@ -35,6 +47,11 @@ export function Relocation({ rules }: { rules: Omit<RelocationWorld, "communes">
 
     function go(event: RelocationEvent)
     {
+        if (event.type === "addressed")
+        {
+            rememberAddress(event.address);
+        }
+
         setStep((current) => nextRelocation(current, event, world));
     }
 
@@ -55,10 +72,27 @@ export function Relocation({ rules }: { rules: Omit<RelocationWorld, "communes">
                     firstAssumed={step.firstAssumed}
                     basisAssumed={step.basisAssumed}
                     check={step.check}
+                    writable={step.writable}
+                    onWrite={() => go({ type: "wrote", address: logement?.address })}
                     onHelp={() => go({ type: "helped" })}
                     onBack={back}
                 />
             );
+
+        case "address":
+            return (
+                <LetterAddressStep
+                    title="La lettre au propriétaire"
+                    lead="L'adresse du logement figure en tête de la lettre, avec le loyer que le bail peut demander."
+                    address={step.address}
+                    error={step.addressError}
+                    onAddress={(address) => go({ type: "addressed", address })}
+                    onBack={back}
+                />
+            );
+
+        case "letter":
+            return <LetterStep letter={step.letter} onBack={back} />;
 
         case "help":
             return <HelpStep helpers={helpers} onBack={back} />;

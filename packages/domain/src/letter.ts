@@ -4,7 +4,7 @@ import { euros, frenchDay, squareMetres } from "./format.js";
 import { dwellings, letting, periods, rooms } from "./labels.js";
 import { placing, type City, type Contest, type Flat } from "./rates.js";
 
-export type Ground = "excess" | "unstated" | "complement" | "freeze" | "decency" | "deposit" | "charges" | "twelfths" | "proofs" | "fees" | "revision";
+export type Ground = "excess" | "unstated" | "complement" | "freeze" | "decency" | "deposit" | "charges" | "twelfths" | "proofs" | "fees" | "revision" | "relocation";
 
 export interface Demand
 {

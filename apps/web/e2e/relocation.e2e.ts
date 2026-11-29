@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 // The acceptance case: a D dwelling in Vincennes relet after two months, its last rent of 1 000 € revised in the year before;
 // 1 080 € asked is 80 € too much each month.
-test("a tenant opened from Vincennes finds 80 € too much each month, and nothing typed leaves the phone", async ({ page, baseURL }) =>
+test("a tenant opened from Vincennes finds 80 € too much each month and writes to the landlord, and nothing typed leaves the phone", async ({ page, baseURL }) =>
 {
     const elsewhere: string[] = [];
     page.on("request", (request) =>
@@ -32,6 +32,10 @@ test("a tenant opened from Vincennes finds 80 € too much each month, and nothi
 
     await expect(page.getByRole("heading", { level: 1 })).toContainText("80,00");
     await expect(page.locator(".figures")).toContainText("1 000,00");
+    await page.getByRole("button", { name: "Préparer la lettre au propriétaire" }).click();
+    await page.getByLabel("Adresse du logement").fill("12 Rue de Fontenay 94300 Vincennes");
+    await page.getByRole("button", { name: "Voir la lettre" }).click();
+    await expect(page.locator("article")).toContainText("je vous mets en demeure de ramener le loyer hors charges à 1 000,00");
     expect(elsewhere).toEqual([]);
 });
 
