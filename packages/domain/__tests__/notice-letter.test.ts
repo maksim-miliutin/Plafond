@@ -31,7 +31,7 @@ test("the letter gives notice of the flat, dated from its town on the day it is 
 test("an empty flat with no reason names the three months and the day they end", () =>
 {
     expect(said()).toContain("Le préavis est de trois mois (article 15 de la loi n° 89-462 du 6 juillet 1989).");
-    expect(said()).toContain("Il court à compter de la réception de cette lettre : je quitterai donc le logement au plus tard le 15 juin 2027.");
+    expect(said()).toContain("Ce préavis court à compter de la réception de cette lettre : je quitterai donc le logement au plus tard le 15 juin 2027.");
 });
 
 // Same article: a tenant who wants the shorter notice states the reason and proves it when sending the letter, or the

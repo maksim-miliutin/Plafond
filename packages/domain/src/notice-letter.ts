@@ -23,7 +23,7 @@ export function noticeLetter({ check, address, on }: NoticeLetterInput): Letter
         opening: [`Je suis locataire du logement situé ${at}${postal(address)}. Par la présente, je vous donne congé de ce logement.`],
         demands: [],
         reminders: [
-            `${length(check)} Il court à compter de la réception de cette lettre : je quitterai donc le logement au plus tard le `
+            `${length(check)} Ce préavis court à compter de la réception de cette lettre : je quitterai donc le logement au plus tard le `
                 + `${frenchDay(check.endsOn)}.`,
             "Je vous propose de convenir ensemble de la date de l'état des lieux de sortie et de la remise des clés.",
             "Ma nouvelle adresse, à laquelle vous pourrez me restituer le dépôt de garantie : [Nouvelle adresse].",
