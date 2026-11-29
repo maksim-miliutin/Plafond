@@ -1,7 +1,10 @@
 /// <reference types="vite/client" />
 import { expect, test } from "vitest";
 
-import stylesheet from "../app/globals.css?raw";
+import raw from "../app/globals.css?raw";
+
+// Git on Windows checks the stylesheet out with CRLF line ends; the rules are read the same either way.
+const stylesheet = raw.replaceAll("\r\n", "\n");
 
 // The bug this guards: the badge of the DPE class took the name .label, already the class of every form label, and turned
 // each label and question into a 48 pixel square whose text spilled over the choices around it and took their taps.
