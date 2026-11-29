@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 
 import type { RegionalCommune } from "@plafond/import";
 
-import { communeFrom } from "../lib/commune-zone";
+import { communeOf } from "../lib/commune-zone";
 import { unpackRegion } from "../lib/region";
 import { helpers } from "../lib/help";
+import { withRemembered } from "../lib/logement";
 import { nextNotice, noticeStart, type NoticeEvent, type NoticeStep } from "../lib/notice-flow";
 import { todayInParis } from "../lib/today";
 import type { ZoneNeeds } from "./Honoraires";
@@ -14,6 +15,7 @@ import { HelpStep } from "./HelpStep";
 import { LetterStep } from "./LetterStep";
 import { NoticeFormStep } from "./NoticeFormStep";
 import { NoticeResultStep } from "./NoticeResultStep";
+import { rememberAddress, useLogement } from "./useLogement";
 
 export interface NoticeNeeds
 {
@@ -26,12 +28,14 @@ export function Preavis({ zones, needs = live }: { zones?: ZoneNeeds; needs?: No
 {
     const [step, setStep] = useState<NoticeStep>(noticeStart);
     const [commune, setCommune] = useState<RegionalCommune | undefined>(undefined);
+    const logement = useLogement();
+    const remembered = logement?.commune?.code;
 
-    // The link's code is read in the browser: the page is built once for every commune.
+    // The link's code, or the home kept on the device, is read in the browser: the page is built once for every commune.
     useEffect(() =>
     {
-        setCommune(zones === undefined ? undefined : communeFrom(window.location.search, unpackRegion(zones.communes)));
-    }, [zones]);
+        setCommune(zones === undefined ? undefined : communeOf(window.location.search, unpackRegion(zones.communes), remembered));
+    }, [zones, remembered]);
 
     useEffect(() =>
     {
@@ -40,6 +44,11 @@ export function Preavis({ zones, needs = live }: { zones?: ZoneNeeds; needs?: No
 
     function go(event: NoticeEvent)
     {
+        if (event.type === "answered")
+        {
+            rememberAddress(event.fields.address);
+        }
+
         setStep((current) => nextNotice(current, event, { on: todayInParis(needs.now()) }));
     }
 
@@ -48,14 +57,18 @@ export function Preavis({ zones, needs = live }: { zones?: ZoneNeeds; needs?: No
     switch (step.at)
     {
         case "form":
+        {
+            const start = withRemembered(step.fields, step === noticeStart, logement);
             return (
                 <NoticeFormStep
-                    fields={step.fields}
+                    key={start.key}
+                    fields={start.fields}
                     errors={step.errors}
                     onAnswer={(fields) => go({ type: "answered", fields })}
                     commune={commune === undefined || zones === undefined ? undefined : { commune, lists: zones.lists }}
                 />
             );
+        }
 
         case "result":
             return (

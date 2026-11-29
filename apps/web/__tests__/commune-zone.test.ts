@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { communeFrom, feeZoneNote, feeZoneOn, tenseNote, tenseOn } from "../lib/commune-zone";
+import { communeFrom, communeOf, feeZoneNote, feeZoneOn, tenseNote, tenseOn } from "../lib/commune-zone";
 import { regionList as communes, regionNamed as named, seededLists as lists } from "./zone-seeds";
 
 // The acceptance cases read the lists on a lease of 25 November 2026.
@@ -17,6 +17,15 @@ test("a link names a commune by its code as text, and any other code leaves the 
     expect(communeFrom("?commune=99999", communes)).toBeUndefined();
     expect(communeFrom("?commune=94080%3Cscript%3E", communes)).toBeUndefined();
     expect(communeFrom("", communes)).toBeUndefined();
+});
+
+// The link wins: a commune touched on the map today counts over the one kept from an earlier visit.
+test("without a code in the link, a form takes the commune kept on the device, and a stale code is ignored", () =>
+{
+    expect(communeOf("", communes, "94080")?.name).toBe("Vincennes");
+    expect(communeOf("?commune=91377", communes, "94080")?.name).toBe("Massy");
+    expect(communeOf("", communes, "99999")).toBeUndefined();
+    expect(communeOf("", communes, undefined)).toBeUndefined();
 });
 
 test("Versailles and Saint-Germain-en-Laye are tense and very tense; Massy and Cergy tense for both", () =>

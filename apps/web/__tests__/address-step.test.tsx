@@ -13,10 +13,11 @@ test("the address field is labelled so a screen reader can name it", () =>
     expect(page).toMatch(/<input[^>]*autoComplete="street-address"|<input[^>]*autocomplete="street-address"/);
 });
 
-test("the screen says where the address goes and that it is never kept", () =>
+test("the screen says where the address goes, and that it stays on the device until the tenant clears it", () =>
 {
     expect(page).toContain("Le calcul se fait sur votre appareil");
-    expect(page).toContain("jamais enregistrée");
+    expect(page).toContain("Votre adresse part seulement au service public de géocodage.");
+    expect(page).toContain("reste sur cet appareil jusqu&#x27;à ce que vous l&#x27;effaciez. Rien n&#x27;est envoyé à Plafond.");
     expect(page).toContain("Trouver le quartier");
 });
 

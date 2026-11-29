@@ -49,7 +49,7 @@ test("an error sits under its own field and is tied to it", () =>
 
 test("the screen says nothing leaves the phone, sends nothing anywhere and leads back home", () =>
 {
-    expect(page()).toContain("Rien ne quitte votre appareil");
+    expect(page()).toContain("Votre logement reste sur cet appareil jusqu&#x27;à ce que vous l&#x27;effaciez. Rien n&#x27;est envoyé à Plafond.");
     expect(page()).toMatch(/<form[^>]*method="dialog"/);
     expect(page()).toMatch(/<a[^>]*href="\.\.\/"[^>]*>Accueil<\/a>/);
 });

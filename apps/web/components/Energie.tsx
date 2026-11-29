@@ -15,6 +15,7 @@ import { DpeLeaseStep } from "./DpeLeaseStep";
 import { DpeResultStep } from "./DpeResultStep";
 import { HelpStep } from "./HelpStep";
 import { LetterStep } from "./LetterStep";
+import { useLogement } from "./useLogement";
 
 export interface EnergyNeeds
 {
@@ -32,6 +33,7 @@ const live: EnergyNeeds = {
 export function Energie({ needs = live }: { needs?: EnergyNeeds })
 {
     const [step, setStep] = useState<DpeStep>(dpeStart);
+    const logement = useLogement();
     const [busy, setBusy] = useState(false);
 
     useEffect(() =>
@@ -71,7 +73,11 @@ export function Energie({ needs = live }: { needs?: EnergyNeeds })
     switch (step.at)
     {
         case "find":
-            return <DpeFindStep typed={step.typed} problem={step.problem} busy={busy} onSearch={find} />;
+        {
+            // The search takes a DPE number as well as an address, so it starts from the kept address but keeps nothing.
+            const remembered = step === dpeStart ? logement?.address : undefined;
+            return <DpeFindStep key={remembered === undefined ? "asked" : "remembered"} typed={remembered ?? step.typed} problem={step.problem} busy={busy} onSearch={find} />;
+        }
 
         case "choose":
             return <DpeChooseStep listings={step.listings} onChoose={(index) => go({ type: "chose", index })} onBack={back} />;

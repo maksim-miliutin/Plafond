@@ -2,28 +2,31 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { communeFrom } from "../lib/commune-zone";
+import { communeOf } from "../lib/commune-zone";
 import { helpers } from "../lib/help";
 import { labelOf, unpackRegion } from "../lib/region";
 import { nextRelocation, relocationStart, type RelocationEvent, type RelocationStep, type RelocationWorld } from "../lib/relocation-flow";
 import { HelpStep } from "./HelpStep";
 import { RelocationFormStep } from "./RelocationFormStep";
 import { RelocationResultStep } from "./RelocationResultStep";
+import { useLogement } from "./useLogement";
 
 export function Relocation({ rules }: { rules: Omit<RelocationWorld, "communes"> & { communes: string } })
 {
     const world = useMemo(() => ({ ...rules, communes: unpackRegion(rules.communes) }), [rules]);
     const [step, setStep] = useState<RelocationStep>(relocationStart);
+    const remembered = useLogement()?.commune?.code;
 
-    // The link's code is read in the browser: the page is built once for every commune. An unknown code leaves the choice open.
+    // The link's code, or the home kept on the device, is read in the browser: the page is built once for every commune. An
+    // unknown code leaves the choice open.
     useEffect(() =>
     {
-        const commune = communeFrom(window.location.search, world.communes);
+        const commune = communeOf(window.location.search, world.communes, remembered);
         if (commune !== undefined)
         {
             setStep((current) => current.at === "form" && current.fields.commune === "" ? { ...current, fields: { ...current.fields, commune: labelOf(commune) } } : current);
         }
-    }, [world.communes]);
+    }, [world.communes, remembered]);
 
     useEffect(() =>
     {

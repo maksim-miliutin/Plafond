@@ -24,9 +24,11 @@ test("a private publisher keeps its own details off the page and gives them to t
     expect(page).toMatch(/href="https:\/\/github\.com\/maksim-miliutin\/Plafond\/issues"/);
 });
 
-test("the notice says what leaves the device and where it goes, and that nothing is kept", () =>
+test("the notice says what leaves the device and where it goes, and what stays on it until the tenant clears it", () =>
 {
     expect(page).toContain("ni cookie ni mesure d&#x27;audience");
+    expect(page).toContain("reste dans le stockage de votre navigateur, sur cet");
+    expect(page).toContain("«\u00A0Oublier ce logement\u00A0» de la page d&#x27;accueil l&#x27;efface.");
     expect(page).toContain("IGN");
     expect(page).toContain("ADEME");
     expect(page).toContain("adresse IP des visiteurs");

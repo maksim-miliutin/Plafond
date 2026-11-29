@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 
 import { chargesStart, nextCharges, type ChargesEvent, type ChargesStep } from "../lib/charges-flow";
 import { helpers } from "../lib/help";
+import { withRemembered } from "../lib/logement";
 import { todayInParis } from "../lib/today";
 import { ChargesFormStep } from "./ChargesFormStep";
 import { ChargesResultStep } from "./ChargesResultStep";
 import { HelpStep } from "./HelpStep";
 import { LetterStep } from "./LetterStep";
+import { rememberAddress, useLogement } from "./useLogement";
 
 export interface ChargesNeeds
 {
@@ -20,6 +22,7 @@ const live: ChargesNeeds = { now: () => new Date() };
 export function Decompte({ needs = live }: { needs?: ChargesNeeds })
 {
     const [step, setStep] = useState<ChargesStep>(chargesStart);
+    const logement = useLogement();
 
     useEffect(() =>
     {
@@ -28,6 +31,11 @@ export function Decompte({ needs = live }: { needs?: ChargesNeeds })
 
     function go(event: ChargesEvent)
     {
+        if (event.type === "answered")
+        {
+            rememberAddress(event.fields.address ?? "");
+        }
+
         setStep((current) => nextCharges(current, event, { on: todayInParis(needs.now()) }));
     }
 
@@ -36,7 +44,10 @@ export function Decompte({ needs = live }: { needs?: ChargesNeeds })
     switch (step.at)
     {
         case "form":
-            return <ChargesFormStep fields={step.fields} errors={step.errors} onAnswer={(fields) => go({ type: "answered", fields })} />;
+        {
+            const start = withRemembered(step.fields, step === chargesStart, logement);
+            return <ChargesFormStep key={start.key} fields={start.fields} errors={step.errors} onAnswer={(fields) => go({ type: "answered", fields })} />;
+        }
 
         case "result":
             return (

@@ -29,6 +29,11 @@ export function Mentions()
                     Les calculs se font sur votre appareil, et le loyer, les dates et la lettre n'en sortent pas.
                 </p>
                 <p>
+                    Le logement que vous indiquez, sa commune et son adresse, reste dans le stockage de votre navigateur, sur cet
+                    appareil, pour remplir vos autres vérifications. Il n'est envoyé à personne. Le bouton «&nbsp;Oublier ce
+                    logement&nbsp;» de la page d'accueil l'efface.
+                </p>
+                <p>
                     Pour trouver le quartier ou le DPE, votre appareil envoie l'adresse saisie au service public de géocodage de
                     la Géoplateforme, tenu par l'IGN, qui fournit aussi le plan du quartier. Pour le DPE, il envoie ensuite
                     l'identifiant de l'adresse, ou le numéro du DPE, aux données ouvertes de l'ADEME.

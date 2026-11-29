@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 
-import { forgetLogement, keepLogement, logementFrom, logementKey, type Logement, type Shelf } from "../lib/logement";
+import { forgetLogement, keepLogement, logementFrom, logementKey, readLogement, type Logement, type Shelf } from "../lib/logement";
 
 // Every part of the page that shows the home hears when it changes: in this tab through the listeners, in another tab
 // through the browser's storage event.
@@ -67,4 +67,14 @@ export function clearLogement(): void
 {
     forgetLogement(shelf());
     listeners.forEach((listener) => listener());
+}
+
+// An address typed in a check joins the home, beside the commune chosen on the first screen.
+export function rememberAddress(address: string): void
+{
+    const typed = address.trim();
+    if (typed !== "")
+    {
+        rememberLogement({ ...readLogement(shelf()), address: typed });
+    }
 }
