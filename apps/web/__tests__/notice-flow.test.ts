@@ -4,31 +4,31 @@ import { nextNotice, noticeStart, type NoticeEvent, type NoticeFields, type Noti
 
 const world = { on: "2027-03-10" };
 const filled: NoticeFields = {
-    address: "12 Rue des Lilas 69003 Lyon",
-    rent: "1 200",
     furnished: "no",
     tense: "yes",
     reason: "none",
     receivedOn: "2027-03-15",
 };
+const address = "12 Rue des Lilas 69003 Lyon";
 
 function walk(...events: NoticeEvent[]): NoticeStep
 {
     return events.reduce<NoticeStep>((step, event) => nextNotice(step, event, world), noticeStart);
 }
 
-test("the check starts on an empty form with no reason picked", () =>
+// The tenant came for a date: the form asks only what the date needs, the rent and the address come when they are wanted.
+test("the check starts on a form that asks only what the end date needs, with no reason picked", () =>
 {
     expect(noticeStart).toMatchObject({ at: "form", errors: {} });
-    expect(noticeStart.fields).toEqual({ address: "", rent: "", furnished: "", tense: "", reason: "none", receivedOn: "" });
+    expect(noticeStart.fields).toEqual({ furnished: "", tense: "", reason: "none", receivedOn: "" });
 });
 
 test("each missing answer is asked for under its own field", () =>
 {
-    const missing = walk({ type: "answered", fields: { ...filled, rent: "", receivedOn: "", tense: "" } });
+    const missing = walk({ type: "answered", fields: { ...filled, receivedOn: "", tense: "" } });
 
-    expect(missing).toMatchObject({ at: "form", errors: { rent: expect.any(String), receivedOn: expect.any(String), tense: expect.any(String) } });
-    expect(missing.at === "form" && Object.keys(missing.errors).sort()).toEqual(["receivedOn", "rent", "tense"]);
+    expect(missing).toMatchObject({ at: "form", errors: { receivedOn: expect.any(String), tense: expect.any(String) } });
+    expect(missing.at === "form" && Object.keys(missing.errors).sort()).toEqual(["receivedOn", "tense"]);
 });
 
 test("a furnished flat needs neither the zone nor a reason", () =>
@@ -39,12 +39,40 @@ test("a furnished flat needs neither the zone nor a reason", () =>
     });
 });
 
-test("an empty flat in a tense zone gets one month, and the letter says why", () =>
+test("an empty flat in a tense zone gets one month, with no rent asked for yet", () =>
+{
+    expect(walk({ type: "answered", fields: filled })).toMatchObject({
+        at: "result",
+        check: { months: 1, reason: { id: "tense" }, endsOn: "2027-04-15" },
+        ifTense: null,
+        rent: "",
+        lastMonth: null,
+    });
+});
+
+// April has 30 days: a notice ending on the 15th owes half of the month.
+test("the last month's share is asked on the result, and what is not a rent is refused there", () =>
 {
     const result = walk({ type: "answered", fields: filled });
 
-    expect(result).toMatchObject({ at: "result", check: { months: 1, reason: { id: "tense" }, endsOn: "2027-04-15" }, ifTense: null });
-    expect(result.at === "result" && result.letter.closing.join(" ")).toContain("zone tendue");
+    expect(nextNotice(result, { type: "priced", rent: "1 200" }, world)).toMatchObject({ at: "result", rent: "1 200", lastMonth: { days: 15, of: 30, owed: 60000 } });
+    expect(nextNotice(result, { type: "priced", rent: "douze" }, world)).toMatchObject({ at: "result", rent: "douze", lastMonth: null, rentError: expect.any(String) });
+    expect(nextNotice(result, { type: "priced", rent: "0" }, world)).toMatchObject({ lastMonth: null, rentError: expect.any(String) });
+});
+
+test("the letter asks for the address first, starting from the one kept on the device, and the letter says why", () =>
+{
+    const result = walk({ type: "answered", fields: filled });
+    const asking = nextNotice(result, { type: "wrote", address }, world);
+
+    expect(asking).toMatchObject({ at: "address", address });
+    expect(nextNotice(result, { type: "wrote" }, world)).toMatchObject({ at: "address", address: "" });
+    expect(nextNotice(asking, { type: "addressed", address: "  " }, world)).toMatchObject({ at: "address", addressError: expect.any(String) });
+
+    const letter = nextNotice(asking, { type: "addressed", address }, world);
+    expect(letter.at).toBe("letter");
+    expect(letter.at === "letter" && letter.letter.closing.join(" ")).toContain("zone tendue");
+    expect(letter.at === "letter" && letter.letter.opening.join(" ")).toContain("12 Rue des Lilas");
 });
 
 test("a reason picked shortens the notice even outside a tense zone", () =>
@@ -73,14 +101,15 @@ test("an answer outside the choices offered is refused", () =>
     expect(walk({ type: "answered", fields: { ...filled, reason: "tense" } })).toMatchObject({ at: "form", errors: { reason: expect.any(String) } });
 });
 
-test("going back keeps what was typed, and free help returns to the same result", () =>
+test("going back keeps what was typed at each step, and free help returns to the same result", () =>
 {
-    const result = walk({ type: "answered", fields: filled });
-    const letter = nextNotice(result, { type: "wrote" }, world);
+    const result = nextNotice(walk({ type: "answered", fields: filled }), { type: "priced", rent: "1 200" }, world);
+    const asking = nextNotice(result, { type: "wrote", address }, world);
+    const letter = nextNotice(asking, { type: "addressed", address }, world);
     const help = nextNotice(result, { type: "helped" }, world);
 
-    expect(letter.at).toBe("letter");
-    expect(nextNotice(letter, { type: "back" }, world)).toMatchObject({ at: "result" });
+    expect(nextNotice(letter, { type: "back" }, world)).toMatchObject({ at: "address", address });
+    expect(nextNotice(asking, { type: "back" }, world)).toEqual(result);
     expect(nextNotice(result, { type: "back" }, world)).toMatchObject({ at: "form", fields: filled, errors: {} });
     expect(nextNotice(help, { type: "back" }, world)).toBe(result);
 });

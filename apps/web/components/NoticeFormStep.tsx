@@ -26,6 +26,8 @@ const reasons: [string, string][] = [["none", "Aucun de ces motifs"], ...otherRe
 
 export function NoticeFormStep({ fields, errors, onAnswer, commune }: NoticeFormProps)
 {
+    // A furnished flat always takes one month: the zone and the reasons are asked only once the tenant says it is let empty.
+    const [letting, setLetting] = useState(fields.furnished);
     // The zone is read on the day the lease was signed or last renewed, which only helps fill the answer in.
     const [leaseOn, setLeaseOn] = useState("");
     // Once the tenant picks an answer the choice stays theirs: the key that would redraw it with the filled-in one is frozen.
@@ -51,46 +53,10 @@ export function NoticeFormStep({ fields, errors, onAnswer, commune }: NoticeForm
             </p>
             <a className="rule" href={`../guides/${guideFor("preavis/").slug}/`}>Comprendre la règle</a>
             <LocalForm className="stack form" noValidate onSubmit={answer}>
-                <h2 className="section">Le logement</h2>
-                <Typed id="address" label="Adresse du logement" type="address" value={fields.address} error={errors.address} />
-                <Typed id="rent" label="Loyer mensuel charges comprises" value={fields.rent} error={errors.rent} />
-                <Choice name="furnished" legend="Location" options={lettings} value={fields.furnished} error={errors.furnished} />
-                <h2 className="section">Pour un logement vide</h2>
-                <p className="hint">
-                    Paris, Lyon, Marseille, Lille, Bordeaux, Toulouse et la plupart des grandes agglomérations sont en zone tendue.
-                </p>
-                {commune !== undefined && (
-                    <>
-                        <Typed
-                            id="leaseOn"
-                            label="Date de signature ou du dernier renouvellement du bail"
-                            hint="Un bail de logement vide se renouvelle de lui-même à son terme, en général tous les trois ans."
-                            type="date"
-                            value=""
-                            error={undefined}
-                            onValue={setLeaseOn}
-                        />
-                        <p className="hint" aria-live="polite">{tenseNote(commune.commune, filled, commune.lists, isDay(leaseOn))}</p>
-                    </>
-                )}
-                <div className="stack" onChange={(event) => (event.target as HTMLInputElement).name === "tense" && kept === null && setKept(`filled-${tense}`)}>
-                    <Choice
-                        key={kept ?? `filled-${tense}`}
-                        name="tense"
-                        legend={"Le logement est-il en zone tendue ?"}
-                        options={zones}
-                        value={tense}
-                        error={errors.tense}
-                    />
+                <h2 className="section">Votre départ</h2>
+                <div className="stack" onChange={(event) => (event.target as HTMLInputElement).name === "furnished" && setLetting((event.target as HTMLInputElement).value)}>
+                    <Choice name="furnished" legend="Location" options={lettings} value={fields.furnished} error={errors.furnished} />
                 </div>
-                <Choice
-                    name="reason"
-                    legend={"Un autre motif réduit-il votre préavis à un mois ?"}
-                    options={reasons}
-                    value={fields.reason}
-                    error={errors.reason}
-                />
-                <h2 className="section">La lettre</h2>
                 <Typed
                     id="receivedOn"
                     label="Date de réception de la lettre par le propriétaire"
@@ -99,6 +65,45 @@ export function NoticeFormStep({ fields, errors, onAnswer, commune }: NoticeForm
                     value={fields.receivedOn}
                     error={errors.receivedOn}
                 />
+                {letting === "no" && (
+                    <>
+                        <h2 className="section">Pour un logement vide</h2>
+                        <p className="hint">
+                            Paris, Lyon, Marseille, Lille, Bordeaux, Toulouse et la plupart des grandes agglomérations sont en zone tendue.
+                        </p>
+                        {commune !== undefined && (
+                            <>
+                                <Typed
+                                    id="leaseOn"
+                                    label="Date de signature ou du dernier renouvellement du bail"
+                                    hint="Un bail de logement vide se renouvelle de lui-même à son terme, en général tous les trois ans."
+                                    type="date"
+                                    value=""
+                                    error={undefined}
+                                    onValue={setLeaseOn}
+                                />
+                                <p className="hint" aria-live="polite">{tenseNote(commune.commune, filled, commune.lists, isDay(leaseOn))}</p>
+                            </>
+                        )}
+                        <div className="stack" onChange={(event) => (event.target as HTMLInputElement).name === "tense" && kept === null && setKept(`filled-${tense}`)}>
+                            <Choice
+                                key={kept ?? `filled-${tense}`}
+                                name="tense"
+                                legend={"Le logement est-il en zone tendue ?"}
+                                options={zones}
+                                value={tense}
+                                error={errors.tense}
+                            />
+                        </div>
+                        <Choice
+                            name="reason"
+                            legend={"Un autre motif réduit-il votre préavis à un mois ?"}
+                            options={reasons}
+                            value={fields.reason}
+                            error={errors.reason}
+                        />
+                    </>
+                )}
                 <button type="submit" className="primary">Calculer mon préavis</button>
             </LocalForm>
             <aside className="note">

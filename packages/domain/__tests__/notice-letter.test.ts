@@ -8,7 +8,6 @@ const leaving: Leaving = {
     furnished: false,
     reasons: [],
     receivedOn: "2027-03-15",
-    rent: 120000,
 };
 const address = "12 Rue des Lilas 69003 Lyon";
 

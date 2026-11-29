@@ -80,7 +80,6 @@ export interface Leaving
     furnished: boolean;
     reasons: readonly Reason[];
     receivedOn: Day;
-    rent: number;  // cents a month, charges included
 }
 
 export interface LastMonth
@@ -97,7 +96,6 @@ export interface NoticeCheck
     furnished: boolean;
     reason: NoticeReason | null;
     endsOn: Day;
-    lastMonth: LastMonth;
 }
 
 export function notice(leaving: Leaving): NoticeCheck
@@ -112,11 +110,12 @@ export function notice(leaving: Leaving): NoticeCheck
         furnished: leaving.furnished,
         reason,
         endsOn,
-        lastMonth: lastMonth(endsOn, leaving.rent),
     };
 }
 
-function lastMonth(endsOn: Day, rent: number): LastMonth
+// What the last month costs, rent and charges together in cents, when the notice ends partway through it: the date is the
+// answer to the notice, this share only a sum the tenant asks for.
+export function lastMonthOf(endsOn: Day, rent: number): LastMonth
 {
     const days = Number(endsOn.slice(8));
     const of = Number(dayBefore(addMonths(`${endsOn.slice(0, 8)}01`, 1)).slice(8));

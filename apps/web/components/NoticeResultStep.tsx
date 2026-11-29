@@ -1,19 +1,35 @@
+"use client";
+
+import type { FormEvent } from "react";
+
 import { euros, frenchDay } from "@plafond/domain";
-import type { Day, NoticeCheck } from "@plafond/domain";
+import type { Day, LastMonth, NoticeCheck } from "@plafond/domain";
+
+import { Typed } from "./Fields";
+import { LocalForm } from "./LocalForm";
 
 export interface NoticeResultProps
 {
     check: NoticeCheck;
     receivedOn: Day;
     ifTense: NoticeCheck | null;
+    rent?: string;
+    lastMonth?: LastMonth | null;
+    rentError?: string;
+    onPrice?: (rent: string) => void;
     onWrite?: () => void;
     onHelp?: () => void;
     onBack?: () => void;
 }
 
-export function NoticeResultStep({ check, receivedOn, ifTense, onWrite, onHelp, onBack }: NoticeResultProps)
+export function NoticeResultStep({ check, receivedOn, ifTense, rent = "", lastMonth = null, rentError, onPrice, onWrite, onHelp, onBack }: NoticeResultProps)
 {
-    const { days, of, owed } = check.lastMonth;
+    function price(event: FormEvent<HTMLFormElement>)
+    {
+        event.preventDefault();
+        const typed = new FormData(event.currentTarget).get("rent");
+        onPrice?.(typeof typed === "string" ? typed : "");
+    }
 
     return (
         <main className="screen result">
@@ -27,13 +43,14 @@ export function NoticeResultStep({ check, receivedOn, ifTense, onWrite, onHelp, 
                     <dt>Fin du préavis</dt>
                     <dd>{frenchDay(check.endsOn)}</dd>
                 </div>
-                <div className="figure">
-                    <dt>Loyer et charges du dernier mois</dt>
-                    <dd>{euros(owed)}</dd>
-                </div>
+                {lastMonth !== null && (
+                    <div className="figure">
+                        <dt>Loyer et charges du dernier mois</dt>
+                        <dd>{euros(lastMonth.owed)}</dd>
+                    </div>
+                )}
             </dl>
             <section className="findings">
-                <p>Du {frenchDay(`${check.endsOn.slice(0, 8)}01`)} au {frenchDay(check.endsOn)}, soit {days} jours sur {of}.</p>
                 <Why check={check} />
                 {ifTense !== null && (
                     <p>
@@ -41,6 +58,19 @@ export function NoticeResultStep({ check, receivedOn, ifTense, onWrite, onHelp, 
                         L'ADIL de votre département peut vous le confirmer.
                     </p>
                 )}
+            </section>
+            {/* The rent is asked here, not before the date: it only serves the last month's share. */}
+            <section className="findings" aria-labelledby="last-month">
+                <h2 id="last-month">Le dernier mois</h2>
+                {lastMonth === null
+                    ? <p>Indiquez votre loyer pour savoir combien payer le dernier mois.</p>
+                    : <p>Du {frenchDay(`${check.endsOn.slice(0, 8)}01`)} au {frenchDay(check.endsOn)}, soit {lastMonth.days} jours sur {lastMonth.of}.</p>}
+                <LocalForm className="stack" noValidate onSubmit={price}>
+                    <Typed id="rent" label="Loyer mensuel charges comprises" value={rent} error={rentError} />
+                    <button type="submit" className="secondary">{lastMonth === null ? "Calculer le dernier loyer" : "Recalculer"}</button>
+                </LocalForm>
+            </section>
+            <section className="findings">
                 <p>
                     Le loyer et les charges restent dus jusqu'à la fin du préavis, même si vous partez avant, sauf si un nouveau locataire
                     entre plus tôt avec l'accord du propriétaire. Si la lettre arrive plus tard, le préavis se termine d'autant plus tard.

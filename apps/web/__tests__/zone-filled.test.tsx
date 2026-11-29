@@ -19,7 +19,7 @@ function fees(code: string, fields: Partial<FeesFields> = {}): string
 
 function notice(code: string, fields: Partial<NoticeFields> = {}): string
 {
-    return renderToStaticMarkup(<NoticeFormStep fields={{ ...noticeStart.fields, ...fields }} errors={{}} commune={known(code)} />).replaceAll("&#x27;", "'");
+    return renderToStaticMarkup(<NoticeFormStep fields={{ ...noticeStart.fields, furnished: "no", ...fields }} errors={{}} commune={known(code)} />).replaceAll("&#x27;", "'");
 }
 
 test("opened from Vincennes, the fees form ticks zone très tendue and says where it comes from", () =>

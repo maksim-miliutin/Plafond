@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { notice, noticeReasons, type Leaving } from "../src/notice.js";
+import { lastMonthOf, notice, noticeReasons, type Leaving } from "../src/notice.js";
 
 // Loi du 6 juillet 1989, article 15: three months for an empty flat, one month in a tense zone or for the reasons
 // listed in 2° to 6°; article 25-8: one month for a furnished flat. Counted by hand.
@@ -8,8 +8,14 @@ const leaving: Leaving = {
     furnished: false,
     reasons: [],
     receivedOn: "2027-03-15",
-    rent: 120000,
 };
+const rent = 120000;
+
+// The notice ends on a day whatever the rent: the date is the answer, the last month's share only a sum on request.
+test("the end of the notice needs no rent, and the check carries none", () =>
+{
+    expect("lastMonth" in notice(leaving)).toBe(false);
+});
 
 test("an empty flat with no reason to shorten it takes three months from the day the landlord gets the letter", () =>
 {
@@ -93,18 +99,18 @@ test("the notice ends where service-public's own examples end", () =>
 // Same page: a notice ending on the 5th of a month of 30 days owes 5/30 of the monthly rent.
 test("a last month cut short is owed by its days, as service-public counts it", () =>
 {
-    expect(notice({ ...leaving, reasons: ["tense"], receivedOn: "2027-05-05" }).lastMonth).toEqual({ days: 5, of: 30, owed: 20000 });
+    expect(lastMonthOf(notice({ ...leaving, reasons: ["tense"], receivedOn: "2027-05-05" }).endsOn, rent)).toEqual({ days: 5, of: 30, owed: 20000 });
 });
 
 test("rent and charges are owed until the end, the last month by its days", () =>
 {
-    expect(notice(leaving).lastMonth).toEqual({ days: 15, of: 30, owed: 60000 });
-    expect(notice({ ...leaving, reasons: ["tense"], receivedOn: "2027-01-31" }).lastMonth).toEqual({ days: 28, of: 28, owed: 120000 });
-    expect(notice({ ...leaving, furnished: true, receivedOn: "2027-05-10", rent: 95000 }).lastMonth).toEqual({ days: 10, of: 30, owed: 31667 });
+    expect(lastMonthOf(notice(leaving).endsOn, rent)).toEqual({ days: 15, of: 30, owed: 60000 });
+    expect(lastMonthOf(notice({ ...leaving, reasons: ["tense"], receivedOn: "2027-01-31" }).endsOn, rent)).toEqual({ days: 28, of: 28, owed: 120000 });
+    expect(lastMonthOf(notice({ ...leaving, furnished: true, receivedOn: "2027-05-10" }).endsOn, 95000)).toEqual({ days: 10, of: 30, owed: 31667 });
 });
 
 test("the last month's share is rounded half up, the one rule for money", () =>
 {
-    expect(notice({ ...leaving, reasons: ["tense"], receivedOn: "2027-06-14", rent: 77777 }).lastMonth.owed).toBe(35125);
-    expect(notice({ ...leaving, reasons: ["tense"], receivedOn: "2027-06-15", rent: 81234 }).lastMonth.owed).toBe(39307);
+    expect(lastMonthOf(notice({ ...leaving, reasons: ["tense"], receivedOn: "2027-06-14" }).endsOn, 77777).owed).toBe(35125);
+    expect(lastMonthOf(notice({ ...leaving, reasons: ["tense"], receivedOn: "2027-06-15" }).endsOn, 81234).owed).toBe(39307);
 });
