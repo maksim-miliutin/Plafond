@@ -1728,6 +1728,32 @@ a:hover
     font-size: 14px;
 }
 
+/* The names of the Metropole before a search narrows them: two columns on a phone, four on a computer. */
+.commune-index
+{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+    gap: 0 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.commune-index button
+{
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--blue);
+    font: 400 16px var(--text);
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
 .zone-tag
 {
     align-self: flex-start;

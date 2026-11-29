@@ -14,6 +14,9 @@ export interface CommuneSearchProps
     tense?: Readonly<Record<string, boolean>>;  // by INSEE code, in part 1 of the list or not: a known commune offers its checks
 }
 
+// Past a handful of communes the list gives the names only: with every link, the whole Metropole ran to 27 000 px on a phone.
+const detailedAtMost = 6;
+
 export function CommuneSearch({ communes, checked = checkedTerritories, tense = {} }: CommuneSearchProps)
 {
     const [typed, setTyped] = useState("");
@@ -32,20 +35,30 @@ export function CommuneSearch({ communes, checked = checkedTerritories, tense = 
                 onChange={(event) => setTyped(event.target.value)}
             />
             <p id="commune-count" className="hint" aria-live="polite">{isNumber(typed) ? "Saisissez le nom de la commune plutôt qu'un code." : countOf(shown.length)}</p>
-            <ul className="references">
-                {shown.map((commune) => (
-                    <li key={commune.code}>
-                        <strong>{commune.name}</strong>
-                        {commune.former.length > 0 && <> (avec {commune.former.join(", ")})</>}
-                        <span className="reach"><ReachText reach={reachOf(commune, checked)} /></span>
-                        {tense[commune.code] !== undefined && (
-                            <div className="commune-actions">
-                                <CommuneChecks code={commune.code} reach={{ capped: false, tense: tense[commune.code]! }} base="../" className="commune-links" />
-                            </div>
-                        )}
-                    </li>
-                ))}
-            </ul>
+            {shown.length > detailedAtMost
+                ? (
+                    <ul className="commune-index" aria-label="Communes de la Métropole">
+                        {[...shown].sort((a, b) => a.name.localeCompare(b.name, "fr")).map((commune) => (
+                            <li key={commune.code}><button type="button" onClick={() => setTyped(commune.name)}>{commune.name}</button></li>
+                        ))}
+                    </ul>
+                )
+                : (
+                    <ul className="references">
+                        {shown.map((commune) => (
+                            <li key={commune.code}>
+                                <strong>{commune.name}</strong>
+                                {commune.former.length > 0 && <> (avec {commune.former.join(", ")})</>}
+                                <span className="reach"><ReachText reach={reachOf(commune, checked)} /></span>
+                                {tense[commune.code] !== undefined && (
+                                    <div className="commune-actions">
+                                        <CommuneChecks code={commune.code} reach={{ capped: false, tense: tense[commune.code]! }} base="../" className="commune-links" />
+                                    </div>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                )}
         </div>
     );
 }
