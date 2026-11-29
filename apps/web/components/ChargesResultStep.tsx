@@ -22,6 +22,7 @@ export function ChargesResultStep({ regularised, check, on, writable, onWrite, o
             {check.wrong > 0
                 ? <h1 className="headline"><span className="amount">{euros(check.wrong)}</span> facturés à tort</h1>
                 : <h1 className="title">Ces charges sont récupérables</h1>}
+            {check.wrong > 0 && <p className="lead">{settled(check)}</p>}
             <dl className="figures">
                 <div className="figure">
                     <dt>Total du décompte {regularised.year}</dt>
@@ -72,6 +73,20 @@ export function ChargesResultStep({ regularised, check, on, writable, onWrite, o
             <p className="fine">Une estimation, pas un conseil juridique.</p>
         </main>
     );
+}
+
+// What the statement asks of the tenant against what the decree allows, said in the direction the money goes.
+function settled(check: ChargesCheck): string
+{
+    const claimed = check.billed - check.provisions;
+    const asked = claimed > 0
+        ? `Le décompte vous demande de payer ${euros(claimed)} de plus.`
+        : claimed < 0 ? `Le décompte vous rembourse ${euros(-claimed)}.` : "Le décompte s'équilibre avec vos provisions.";
+    const due = check.balance > 0
+        ? `vous ne devez que ${euros(check.balance)}.`
+        : check.balance === 0 ? "vous ne devez rien." : `${claimed > 0 ? "c'est le propriétaire qui" : "le propriétaire"} vous doit ${euros(-check.balance)}.`;
+
+    return `${asked} D'après le décret, ${due}`;
 }
 
 function verdict(line: CheckedLine, caretaker: keyof typeof caretakerShares | undefined): string

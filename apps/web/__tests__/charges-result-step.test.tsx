@@ -37,6 +37,19 @@ test("what was charged wrongly heads the screen, then the totals and what the la
     expect(shown).toContain("Préparer la lettre au propriétaire");
 });
 
+// The bug this guards: the screen led with what was charged wrongly, but never said what the statement asks of the tenant
+// against what it should, the sum the tenant acts on.
+test("the screen says what the statement asks against what the decree allows, in the tenant's direction", () =>
+{
+    const said = (change: Partial<Regularisation>) => (page(change).match(/<p class="lead">(.*?)<\/p>/)?.[1] ?? "").replace(/[\u00A0\u202F]/g, " ");
+
+    expect(said({})).toBe("Le décompte vous demande de payer 330,00 € de plus. D&#x27;après le décret, c&#x27;est le propriétaire qui vous doit 260,00 €.");
+    expect(said({ provisions: 50000 })).toBe("Le décompte vous demande de payer 730,00 € de plus. D&#x27;après le décret, vous ne devez que 140,00 €.");
+    expect(said({ provisions: 64000 })).toBe("Le décompte vous demande de payer 590,00 € de plus. D&#x27;après le décret, vous ne devez rien.");
+    expect(said({ provisions: 130000 })).toBe("Le décompte vous rembourse 70,00 €. D&#x27;après le décret, le propriétaire vous doit 660,00 €.");
+    expect(page({ lines: [{ kind: "water", billed: 30000 }] })).not.toContain('class="lead"');
+});
+
 test("each line says whether it may be charged, and in what share for a caretaker", () =>
 {
     const shown = page();
