@@ -53,11 +53,12 @@ async function press(host: HTMLElement, label: string): Promise<void>
 
 const heading = (host: HTMLElement) => host.querySelector("h1")?.textContent ?? "";
 
-test("a filled form leads to the sum over the caps, the letter to the agency, and back", async () =>
+test("a filled form leads to the sum over the caps, then the address, the letter to the agency, and back", async () =>
 {
     const host = await open();
 
-    for (const [id, value] of [["address", "4 Place du Louvre 75001 Paris"], ["surface", "42,5"], ["signedOn", "2026-03-01"], ["letting", "800"], ["inspection", "150"]])
+    expect(host.querySelector("#address")).toBeNull();
+    for (const [id, value] of [["surface", "42,5"], ["signedOn", "2026-03-01"], ["letting", "800"], ["inspection", "150"]])
     {
         host.querySelector<HTMLInputElement>(`#${id}`)!.value = value!;
     }
@@ -70,11 +71,18 @@ test("a filled form leads to the sum over the caps, the letter to the agency, an
     expect(heading(host)).toContain("306,97");
 
     await press(host, "Préparer la lettre à l'agence");
+    expect(heading(host)).toBe("La lettre à l'agence");
+    host.querySelector<HTMLInputElement>("#address")!.value = "4 Place du Louvre 75001 Paris";
+    await press(host, "Voir la lettre");
     expect(heading(host)).toBe("Votre lettre à l'agence");
     expect(host.querySelector("article")?.getAttribute("aria-label")).toBe("Lettre à l'agence");
     expect(host.textContent).toContain("Paris, le 11 octobre 2026");
     expect(host.textContent).toContain("[Nom de l'agence]");
+    // The address typed for the letter is the home's: the next letter starts from it.
+    expect(window.localStorage.getItem("plafond.logement")).toContain("4 Place du Louvre 75001 Paris");
 
+    await press(host, "Retour au résultat");
+    expect(host.querySelector<HTMLInputElement>("#address")!.value).toBe("4 Place du Louvre 75001 Paris");
     await press(host, "Retour au résultat");
     await press(host, "Modifier les réponses");
     expect(host.querySelector<HTMLInputElement>("#letting")!.value).toBe("800");

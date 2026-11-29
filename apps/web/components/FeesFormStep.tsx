@@ -50,9 +50,9 @@ export function FeesFormStep({ fields, errors, onAnswer, commune, today = "" }: 
             </p>
             <a className="rule" href={`../guides/${guideFor("frais-agence/").slug}/`}>Comprendre la règle</a>
             <LocalForm className="stack form" noValidate onSubmit={answer}>
-                <h2 className="section">Le logement</h2>
-                <Typed id="address" label="Adresse du logement" type="address" value={fields.address} error={errors.address} />
+                <h2 className="section">Le bail</h2>
                 <Typed id="surface" label="Surface habitable" hint="En m², comme au bail." value={fields.surface} error={errors.surface} />
+                <Typed id="signedOn" label="Date de signature du bail" type="date" value={fields.signedOn} error={errors.signedOn} onValue={setSignedOn} />
                 <p className="hint">
                     Paris et une partie de sa proche banlieue sont en zone très tendue. Lyon, Marseille, Lille, Bordeaux, Toulouse et la
                     plupart des grandes agglomérations sont en zone tendue.
@@ -68,8 +68,7 @@ export function FeesFormStep({ fields, errors, onAnswer, commune, today = "" }: 
                         error={errors.zone}
                     />
                 </div>
-                <h2 className="section">Le bail et les honoraires</h2>
-                <Typed id="signedOn" label="Date de signature du bail" type="date" value={fields.signedOn} error={errors.signedOn} onValue={setSignedOn} />
+                <h2 className="section">Les honoraires</h2>
                 <Typed
                     id="letting"
                     label="Honoraires de visite, de dossier et de bail"

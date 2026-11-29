@@ -12,7 +12,7 @@ import { todayInParis } from "../lib/today";
 import type { ZoneNeeds } from "./Honoraires";
 import { HelpStep } from "./HelpStep";
 import { LetterStep } from "./LetterStep";
-import { NoticeAddressStep } from "./NoticeAddressStep";
+import { LetterAddressStep } from "./LetterAddressStep";
 import { NoticeFormStep } from "./NoticeFormStep";
 import { NoticeResultStep } from "./NoticeResultStep";
 import { rememberAddress, useLogement } from "./useLogement";
@@ -83,7 +83,16 @@ export function Preavis({ zones, needs = live }: { zones?: ZoneNeeds; needs?: No
             );
 
         case "address":
-            return <NoticeAddressStep address={step.address} error={step.addressError} onAddress={(address) => go({ type: "addressed", address })} onBack={back} />;
+            return (
+                <LetterAddressStep
+                    title="La lettre de congé"
+                    lead="L'adresse du logement figure en tête de la lettre, avec la date de fin du préavis."
+                    address={step.address}
+                    error={step.addressError}
+                    onAddress={(address) => go({ type: "addressed", address })}
+                    onBack={back}
+                />
+            );
 
         case "letter":
             return <LetterStep letter={step.letter} onBack={back} />;

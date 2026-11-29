@@ -18,7 +18,7 @@ import { DepositFormStep } from "../components/DepositFormStep";
 import { DepositResultStep } from "../components/DepositResultStep";
 import { ChargesFormStep } from "../components/ChargesFormStep";
 import { ChargesResultStep } from "../components/ChargesResultStep";
-import { NoticeAddressStep } from "../components/NoticeAddressStep";
+import { LetterAddressStep } from "../components/LetterAddressStep";
 import { NoticeFormStep } from "../components/NoticeFormStep";
 import { NoticeResultStep } from "../components/NoticeResultStep";
 import { FeesFormStep } from "../components/FeesFormStep";
@@ -92,7 +92,7 @@ const screens: Record<string, ReactElement> = {
     "charges result": <ChargesResultStep regularised={statement} check={charges(statement)} on="2026-03-01" writable onHelp={() => undefined} onBack={() => undefined} />,
     "notice form": <NoticeFormStep fields={{ ...noticeStart.fields, furnished: "no" }} errors={{ tense: "Indiquez si le logement est en zone tendue." }} />,
     "notice result": <NoticeResultStep check={notice(leaving)} receivedOn="2027-03-15" ifTense={notice({ ...leaving, reasons: ["tense"] })} rent="1 200" lastMonth={lastMonthOf("2027-06-15", 120000)} rentError="Indiquez le loyer mensuel, charges comprises." onHelp={() => undefined} onBack={() => undefined} />,
-    "notice address": <NoticeAddressStep address="" error="Indiquez l'adresse du logement." onBack={() => undefined} />,
+    "letter address": <LetterAddressStep title="La lettre de congé" lead="L'adresse du logement figure en tête de la lettre." address="" error="Indiquez l'adresse du logement." onBack={() => undefined} />,
     "fees form": <FeesFormStep fields={feesStart.fields} errors={{ zone: "Indiquez la zone du logement." }} />,
     "fees result": <FeesResultStep paid={fees} check={agencyFees(fees, caps)} writable onHelp={() => undefined} onBack={() => undefined} />,
     "revision form": <RevisionFormStep fields={revisionStart.fields} errors={{ quarter: "Indiquez le trimestre de référence du bail." }} />,
