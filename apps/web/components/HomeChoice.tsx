@@ -57,7 +57,7 @@ export function HomeChoice({ maps, communes, capped, lists, fees }: HomeSources)
 
     const questions = [...homeQuestions, ...(answers["relocation/"] === undefined ? [] : [reletQuestion])];
     const list = (
-        <section key="questions" className="questions" aria-label="Les sept vérifications">
+        <section key="questions" className="questions" id="verifications" aria-label="Les sept vérifications">
             <ul>
                 {questions.map(({ href, question, drawing }) => (
                     <li key={href}>
@@ -132,6 +132,11 @@ function Ask({ region, cancel, choose }: { region: readonly RegionCommune[]; can
                     Plafond connaît les zones de l'Île-de-France et de la Métropole de Lyon. Ailleurs, <a href="ailleurs/">les six vérifications</a> valent partout.
                 </p>
             )}
+            {/* Whoever came about a deposit or a notice needs no commune: these two go on without passing the map. */}
+            <p className="logement-skip">
+                <a href="#verifications">Voir les vérifications</a>
+                <a href="ailleurs/">J'habite ailleurs en France</a>
+            </p>
             <p className="hint">Ou touchez votre commune sur la carte.</p>
             {cancel !== undefined && <button type="button" className="secondary" onClick={cancel}>Garder mon logement</button>}
         </section>

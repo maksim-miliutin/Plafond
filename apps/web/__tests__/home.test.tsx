@@ -61,6 +61,17 @@ test("before a home is chosen, the search for the commune comes first, the map u
     expect(page.indexOf('class="home-map"')).toBeLessThan(page.indexOf('class="questions"'));
 });
 
+// Whoever came about a deposit or a notice should not have to pass the map: two links under the search go straight on.
+test("right under the search, one link jumps over the map to the questions and one leads to the rest of France", () =>
+{
+    const home = page.match(/<section class="logement"[^>]*>.*?<\/section>/s)?.[0] ?? "";
+    const links = [...home.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map(([, href, name]) => [href, name!.replaceAll("&#x27;", "'")]);
+
+    expect(links).toEqual([["#verifications", "Voir les vérifications"], ["ailleurs/", "J'habite ailleurs en France"]]);
+    expect(questions).toMatch(/^<section class="questions" id="verifications"/);
+    expect(home.indexOf('id="logement-commune"')).toBeLessThan(home.indexOf('href="#verifications"'));
+});
+
 // The agency fees letter goes to the agency, and a check that finds nothing to claim offers no letter at all.
 test("the welcome promises a letter only when the case calls for one, to the landlord or to the agency", () =>
 {
