@@ -48,6 +48,16 @@ test("a forbidden rise and a flat no longer decent are each told with the dates 
     expect(shown).toContain("Préparer la lettre au propriétaire");
 });
 
+// The lease the rise fell under and the lease that runs now are two terms of one lease: each is named for what it is.
+test("the term in force at the rise and the term running now are told apart", () =>
+{
+    const shown = page(g, "2024-03-01", true);
+
+    expect(shown).toContain("le bail en cours au moment de cette augmentation avait commencé le 1er mars 2023");
+    expect(shown).toContain("votre bail actuel court depuis le 1er mars 2026");
+    expect(shown).not.toContain("votre bail en cours a commencé le");
+});
+
 test("each allowed rise says why it was allowed, and a late diagnosis says what it cannot tell", () =>
 {
     const e: Listing = { ...g, dpe: { ...g.dpe, label: "E" } };
