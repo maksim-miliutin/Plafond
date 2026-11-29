@@ -24,15 +24,25 @@ function page(change: Partial<AgencyFees> = {}, writable = true): string
     return renderToStaticMarkup(<FeesResultStep paid={fees} check={agencyFees(fees, caps)} writable={writable} onHelp={() => undefined} />);
 }
 
-test("fees over the caps lead with the sum over, then each cap against what was charged", () =>
+// The bug this guards: one total charged stood against two caps, and the tenant had to add the caps up to compare.
+test("fees over the caps lead with the sum over, then each part charged against its own cap", () =>
 {
-    expect(page()).toMatch(/<h1[^>]*>.*306,97 €.*au-delà du plafond<\/h1>/);
-    expect(page()).toContain("514,25 €");
-    expect(page()).toContain("128,78 €");
-    expect(page()).toContain("950,00 €");
+    const figures = page().match(/<dl class="figures">.*?<\/dl>/s)?.[0] ?? "";
+    const rows = [...figures.matchAll(/<div class="figure">(.*?)<\/div>/gs)].map((row) => row[1]!.replace(/<[^>]+>/g, "|").replace(/[\u00A0\u202F]/g, " "));
+
+    expect(page()).toMatch(/<h1[^>]*>.*306,97.€.*au-delà du plafond<\/h1>/);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatch(/Visite, dossier et bail\|+plafond 514,25 €\|+800,00 €/);
+    expect(rows[1]).toMatch(/État des lieux d&#x27;entrée\|+plafond 128,78 €\|+150,00 €/);
+    expect(page()).not.toContain("950,00");
     expect(page()).toContain("12,10 € par m² en zone très tendue et 3,03 € par m² pour l&#x27;état des lieux, pour 42,5 m²");
     expect(page()).toMatch(/<a[^>]*href="https:\/\/example.org\/caps"[^>]*>Arrêté du 17 juillet 2025<\/a>/);
     expect(page()).toMatch(/<button[^>]*>Préparer la lettre à l&#x27;agence<\/button>/);
+});
+
+test("an inspection not charged leaves its line out", () =>
+{
+    expect(page({ inspection: 0 })).not.toContain("État des lieux");
 });
 
 test("fees within the caps say so, with no letter to prepare", () =>

@@ -252,6 +252,15 @@ a:hover
     color: var(--blue);
 }
 
+/* What a figure is measured against, under its name: the cap beside the sum charged. */
+.figure dt span
+{
+    display: block;
+    margin-top: 2px;
+    font-size: 14px;
+    color: var(--muted);
+}
+
 .recovery
 {
     margin: 0;

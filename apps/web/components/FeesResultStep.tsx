@@ -48,19 +48,18 @@ function Capped({ paid, check }: { paid: AgencyFees; check: FeesCheck })
             {check.excess > 0
                 ? <h1 className="headline"><span className="amount">{euros(check.excess)}</span> au-delà du plafond</h1>
                 : <h1 className="title">Les honoraires respectent le plafond</h1>}
+            {/* Each part charged stands beside its own cap: the tenant compares two pairs, not a total with two caps. */}
             <dl className="figures">
                 <div className="figure">
-                    <dt>Facturé par l'agence</dt>
-                    <dd>{euros(paid.letting + paid.inspection)}</dd>
+                    <dt>Visite, dossier et bail<span>plafond {euros(check.lettingCap)}</span></dt>
+                    <dd>{euros(paid.letting)}</dd>
                 </div>
-                <div className="figure">
-                    <dt>Plafond visite, dossier et bail</dt>
-                    <dd>{euros(check.lettingCap)}</dd>
-                </div>
-                <div className="figure">
-                    <dt>Plafond état des lieux</dt>
-                    <dd>{euros(check.inspectionCap)}</dd>
-                </div>
+                {paid.inspection > 0 && (
+                    <div className="figure">
+                        <dt>État des lieux d'entrée<span>plafond {euros(check.inspectionCap)}</span></dt>
+                        <dd>{euros(paid.inspection)}</dd>
+                    </div>
+                )}
             </dl>
             <section className="findings">
                 <p>
