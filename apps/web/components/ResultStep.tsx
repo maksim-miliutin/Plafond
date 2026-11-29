@@ -71,6 +71,7 @@ function Headline({ check }: { check: Check })
     );
 }
 
+// While the lease is younger than three years, all of the overpayment can be claimed: one line says it, not two equal ones.
 function Recovery({ check, claim }: { check: Check; claim: Claim })
 {
     return (
@@ -82,13 +83,15 @@ function Recovery({ check, claim }: { check: Check; claim: Claim })
                 </dt>
                 <dd>{euros(check.sinceStart)}</dd>
             </div>
-            <div className="line">
-                <dt>
-                    Récupérable
-                    <span>Le remboursement se limite aux trois dernières années.</span>
-                </dt>
-                <dd>{euros(check.recoverable)}</dd>
-            </div>
+            {check.recoverable !== check.sinceStart && (
+                <div className="line">
+                    <dt>
+                        Récupérable
+                        <span>Le remboursement se limite aux trois dernières années.</span>
+                    </dt>
+                    <dd>{euros(check.recoverable)}</dd>
+                </div>
+            )}
         </dl>
     );
 }
