@@ -1472,6 +1472,49 @@ a:hover
     }
 }
 
+/* On a computer every other page reads as a page, not as a phone set in the middle of the screen: a column wide enough for
+   the tables of reference rents and a comfortable line, a larger type, the city checks side by side. */
+@media (min-width: 960px)
+{
+    .screen:not(.home)
+    {
+        max-width: 760px;
+        padding: 64px 40px 40px;
+        gap: 32px;
+    }
+
+    .screen:not(.home) .title
+    {
+        font-size: 60px;
+        line-height: 1;
+    }
+
+    .screen:not(.home) .lead
+    {
+        max-width: 62ch;
+        font-size: 19px;
+    }
+
+    /* A field and its button keep a hand's width: an address field across the whole page reads as a search bar. */
+    .screen:not(.home) .field,
+    .screen:not(.home) .primary
+    {
+        max-width: 520px;
+    }
+
+    .screen:not(.home) .checks
+    {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    body:not(:has(.screen.home)) .site-footer-inner
+    {
+        max-width: 760px;
+        padding-inline: 40px;
+    }
+}
+
 /* The home said once: a white card while the tenant searches, the site's blue once it is chosen. */
 .logement
 {
