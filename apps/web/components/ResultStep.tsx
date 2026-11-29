@@ -4,6 +4,7 @@ import type { Check, Claim, Complement, Day, Flat } from "@plafond/domain";
 import { ComplementBars } from "./ComplementBars";
 import { ContestNote } from "./ContestNote";
 import { Progress } from "./Progress";
+import { ResultFrame } from "./ResultFrame";
 
 export interface ResultProps
 {
@@ -21,38 +22,51 @@ export function ResultStep({ check, claim, quartier, writable, onWrite, onBack, 
     const over = check.excess > 0;
 
     return (
-        <main className="screen result">
-            {onBack !== undefined && <button type="button" className="back" onClick={onBack}>Modifier le bail</button>}
-            <Progress at={4} of={4} label="le résultat" />
-            <Headline check={check} />
-            {over && (
-                <p className="lead">
-                    Votre loyer dépasse le plafond légal de ce quartier. Vous pouvez demander au propriétaire de le ramener au
-                    plafond et de vous rembourser le trop-perçu.
-                </p>
+        <ResultFrame
+            back={onBack !== undefined && <button type="button" className="back" onClick={onBack}>Modifier le bail</button>}
+            head={(
+                <>
+                    <Progress at={4} of={4} label="le résultat" />
+                    <Headline check={check} />
+                    {over && (
+                        <p className="lead">
+                            Votre loyer dépasse le plafond légal de ce quartier. Vous pouvez demander au propriétaire de le ramener au
+                            plafond et de vous rembourser le trop-perçu.
+                        </p>
+                    )}
+                </>
             )}
-            <dl className="figures">
-                <div className="figure">
-                    <dt>Votre loyer de base</dt>
-                    <dd>{euros(claim.rent)}</dd>
-                </div>
-                <div className="figure">
-                    <dt>Plafond légal</dt>
-                    <dd className="cap">{euros(check.cap)}</dd>
-                </div>
-            </dl>
-            {over && <Recovery check={check} claim={claim} />}
-            {check.claimBy !== null && <ClaimNote claimBy={check.claimBy} on={claim.on} />}
-            {check.complement !== null && <ComplementNote complement={check.complement} on={claim.on} signedOn={claim.signedOn} />}
-            {check.rate.decree.contest !== null && <ContestNote contest={check.rate.decree.contest} city={claim.flat.city} />}
-            <Sources check={check} claim={claim} quartier={quartier} />
-            <div className="grow" />
-            <div className="stack">
-                {writable && <button type="button" className="primary" onClick={onWrite}>Préparer la lettre au propriétaire</button>}
-                {onHelp !== undefined && <button type="button" className="secondary" onClick={onHelp}>Trouver une aide gratuite</button>}
-            </div>
-            <p className="fine">Une estimation, pas un conseil juridique. Seuls l'arrêté préfectoral et votre bail font foi.</p>
-        </main>
+            figures={(
+                <>
+                    <dl className="figures">
+                        <div className="figure">
+                            <dt>Votre loyer de base</dt>
+                            <dd>{euros(claim.rent)}</dd>
+                        </div>
+                        <div className="figure">
+                            <dt>Plafond légal</dt>
+                            <dd className="cap">{euros(check.cap)}</dd>
+                        </div>
+                    </dl>
+                    {over && <Recovery check={check} claim={claim} />}
+                </>
+            )}
+            body={(
+                <>
+                    {check.claimBy !== null && <ClaimNote claimBy={check.claimBy} on={claim.on} />}
+                    {check.complement !== null && <ComplementNote complement={check.complement} on={claim.on} signedOn={claim.signedOn} />}
+                    {check.rate.decree.contest !== null && <ContestNote contest={check.rate.decree.contest} city={claim.flat.city} />}
+                    <Sources check={check} claim={claim} quartier={quartier} />
+                </>
+            )}
+            actions={(
+                <>
+                    {writable && <button type="button" className="primary" onClick={onWrite}>Préparer la lettre au propriétaire</button>}
+                    {onHelp !== undefined && <button type="button" className="secondary" onClick={onHelp}>Trouver une aide gratuite</button>}
+                </>
+            )}
+            fine="Une estimation, pas un conseil juridique. Seuls l'arrêté préfectoral et votre bail font foi."
+        />
     );
 }
 

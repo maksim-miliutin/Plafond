@@ -1534,6 +1534,101 @@ a:hover
     }
 }
 
+/* A result's parts read in one column on a phone, as the screen always did: the head, the figures, the details, and the
+   buttons last. The frame only groups them for the computer's two columns. */
+.result-head,
+.result-side,
+.result-body
+{
+    display: contents;
+}
+
+.screen.result > .grow
+{
+    order: 1;
+}
+
+.result-side > .stack
+{
+    order: 2;
+}
+
+.screen.result > .fine
+{
+    order: 3;
+}
+
+/* On a computer a result reads in two columns: what was found and why on the left, the figures and the buttons on the right,
+   kept in sight while the details scroll, so the letter is never three screens down. */
+@media (min-width: 960px)
+{
+    .screen.result
+    {
+        max-width: 1080px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 340px;
+        grid-template-areas:
+            "back side"
+            "head side"
+            "body side"
+            "fine fine";
+        grid-template-rows: auto auto 1fr auto;
+        column-gap: 64px;
+        row-gap: 28px;
+        align-items: start;
+    }
+
+    .screen.result > .back
+    {
+        grid-area: back;
+        justify-self: start;
+    }
+
+    .result-head,
+    .result-body
+    {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        min-width: 0;
+    }
+
+    .result-head
+    {
+        grid-area: head;
+    }
+
+    .result-body
+    {
+        grid-area: body;
+    }
+
+    .result-side
+    {
+        grid-area: side;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        position: sticky;
+        top: 32px;
+    }
+
+    .screen.result > .grow
+    {
+        display: none;
+    }
+
+    .screen.result > .fine
+    {
+        grid-area: fine;
+    }
+
+    body:has(.screen.result) .site-footer-inner
+    {
+        max-width: 1080px;
+    }
+}
+
 /* The home said once: a white card while the tenant searches, the site's blue once it is chosen. */
 .logement
 {

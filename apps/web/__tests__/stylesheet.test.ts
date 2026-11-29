@@ -48,3 +48,19 @@ test("on a computer the second button keeps the same width as the first", () =>
     expect(selectors).toContain(".screen:not(.home) .primary");
     expect(selectors).toContain(".screen:not(.home) .secondary");
 });
+
+// On a phone the result frame melts into one column with the buttons last, as before; on a computer the figures and the
+// buttons stand in their own column and stay in sight while the details scroll.
+test("the result frame is one column on a phone and two on a computer, its side kept in sight", () =>
+{
+    const desktop = stylesheet.slice(stylesheet.indexOf("/* On a computer a result reads in two columns"));
+    const block = (selector: string) => desktop.slice(desktop.indexOf(`${selector}\n    {`), desktop.indexOf("}", desktop.indexOf(`${selector}\n    {`)));
+
+    expect(rule(".result-head,\n.result-side,\n.result-body")).toContain("display: contents;");
+    expect(rule(".screen.result > .grow")).toContain("order: 1;");
+    expect(rule(".result-side > .stack")).toContain("order: 2;");
+    expect(rule(".screen.result > .fine")).toContain("order: 3;");
+    expect(desktop.indexOf("@media (min-width: 960px)")).toBeGreaterThan(0);
+    expect(block("    .screen.result")).toContain("grid-template-columns: minmax(0, 1fr) 340px;");
+    expect(block("    .result-side")).toContain("position: sticky;");
+});
