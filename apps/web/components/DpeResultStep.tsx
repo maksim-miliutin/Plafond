@@ -68,7 +68,7 @@ function risen(finding: IncreaseFinding, raisedOn: Day, label: Label): string
     {
         case "forbidden":
             return `${rise} n'était pas permise : le loyer d'un logement classé ${label} ne peut plus augmenter dans un bail `
-                + `signé ou renouvelé depuis le ${freeze}, et votre bail en cours a commencé le ${frenchDay(finding.since)}.`;
+                + `signé ou renouvelé depuis le ${freeze}, et le bail en cours au moment de cette augmentation avait commencé le ${frenchDay(finding.since)}.`;
 
         case "unknown":
             return `Ce DPE a été établi après l'augmentation du ${frenchDay(raisedOn)} : il ne dit pas quelle était la classe du logement à ce moment-là.`;
@@ -88,7 +88,7 @@ function decent(finding: DecencyFinding, label: Label): string
     {
         case "not-decent":
             return `Ce logement n'est plus décent : un logement classé ${label} ne l'est plus dans un bail signé ou renouvelé depuis `
-                + `le ${frenchDay(undecentFrom(label) ?? finding.since)}, et votre bail en cours a commencé le ${frenchDay(finding.since)}. `
+                + `le ${frenchDay(undecentFrom(label) ?? finding.since)}, et votre bail actuel court depuis le ${frenchDay(finding.since)}. `
                 + "Vous pouvez demander au propriétaire de faire des travaux.";
 
         case "from":

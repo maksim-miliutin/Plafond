@@ -31,6 +31,17 @@ test("a G flat raised after the freeze and not decent since its renewal gets bot
     expect(said("decency")).toContain("Depuis le 1er janvier 2025, un logement classé G");
 });
 
+// Two terms of one lease: the landlord reads which one each demand rests on, not two different starts of "the" lease.
+test("the freeze names the term in force at the rise and the decency the term running now", () =>
+{
+    const sent = written(g, lease, "2024-03-01") as Letter;
+    const said = (ground: string) => sent.demands.find((d) => d.ground === ground)!.paragraphs.join(" ");
+
+    expect(said("freeze")).toContain("Le bail en cours au moment de l'augmentation, le 1er mars 2024, avait commencé le 1er mars 2023.");
+    expect(said("decency")).toContain("Le bail actuel court depuis le 1er mars 2026.");
+    expect(letterText(sent)).not.toContain("Le bail en cours a commencé");
+});
+
 test("the letter names the diagnosis it rests on, by its number, date and class", () =>
 {
     const opening = (written(g, lease, "2024-03-01") as Letter).opening.join(" ");
