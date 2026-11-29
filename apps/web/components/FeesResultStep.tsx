@@ -1,6 +1,8 @@
 import { dayBefore, euros, feeZones, frenchDay, squareMetres } from "@plafond/domain";
 import type { AgencyFees, FeesCheck, NoCaps } from "@plafond/domain";
 
+import { ResultFrame, type ResultParts } from "./ResultFrame";
+
 export interface FeesResultProps
 {
     paid: AgencyFees;
@@ -13,42 +15,49 @@ export interface FeesResultProps
 
 export function FeesResultStep({ paid, check, writable, onWrite, onHelp, onBack }: FeesResultProps)
 {
+    const parts = check.kind === "no-caps" ? uncapped(check) : capped(paid, check);
+
     return (
-        <main className="screen result">
-            {onBack !== undefined && <button type="button" className="back" onClick={onBack}>Modifier les réponses</button>}
-            {check.kind === "no-caps" ? <Uncapped check={check} /> : <Capped paid={paid} check={check} />}
-            <div className="grow" />
-            <div className="stack">
-                {writable && <button type="button" className="primary" onClick={onWrite}>Préparer la lettre à l'agence</button>}
-                {onHelp !== undefined && <button type="button" className="secondary" onClick={onHelp}>Trouver une aide gratuite</button>}
-            </div>
-            <p className="fine">Une estimation, pas un conseil juridique.</p>
-        </main>
+        <ResultFrame
+            back={onBack !== undefined && <button type="button" className="back" onClick={onBack}>Modifier les réponses</button>}
+            head={parts.head}
+            figures={parts.figures}
+            body={parts.body}
+            actions={(
+                <>
+                    {writable && <button type="button" className="primary" onClick={onWrite}>Préparer la lettre à l'agence</button>}
+                    {onHelp !== undefined && <button type="button" className="secondary" onClick={onHelp}>Trouver une aide gratuite</button>}
+                </>
+            )}
+            fine="Une estimation, pas un conseil juridique."
+        />
     );
 }
 
-function Uncapped({ check }: { check: NoCaps })
+function uncapped(check: NoCaps): ResultParts
 {
-    return (
-        <>
-            <h1 className="title">Pas de plafond connu pour ce bail</h1>
-            <p className="lead">
-                {check.side === "before"
-                    ? `Les honoraires facturés au locataire ne sont plafonnés que pour les baux signés à partir du ${frenchDay(check.from)}.`
-                    : `Plafond connaît les plafonds jusqu'au ${frenchDay(dayBefore(check.until))}. Ceux qui s'appliquent ensuite n'y sont pas encore repris.`}
-            </p>
-        </>
-    );
+    return {
+        head: (
+            <>
+                <h1 className="title">Pas de plafond connu pour ce bail</h1>
+                <p className="lead">
+                    {check.side === "before"
+                        ? `Les honoraires facturés au locataire ne sont plafonnés que pour les baux signés à partir du ${frenchDay(check.from)}.`
+                        : `Plafond connaît les plafonds jusqu'au ${frenchDay(dayBefore(check.until))}. Ceux qui s'appliquent ensuite n'y sont pas encore repris.`}
+                </p>
+            </>
+        ),
+    };
 }
 
-function Capped({ paid, check }: { paid: AgencyFees; check: FeesCheck })
+function capped(paid: AgencyFees, check: FeesCheck): ResultParts
 {
-    return (
-        <>
-            {check.excess > 0
-                ? <h1 className="headline"><span className="amount">{euros(check.excess)}</span> au-delà du plafond</h1>
-                : <h1 className="title">Les honoraires respectent le plafond</h1>}
-            {/* Each part charged stands beside its own cap: the tenant compares two pairs, not a total with two caps. */}
+    return {
+        head: check.excess > 0
+            ? <h1 className="headline"><span className="amount">{euros(check.excess)}</span> au-delà du plafond</h1>
+            : <h1 className="title">Les honoraires respectent le plafond</h1>,
+        // Each part charged stands beside its own cap: the tenant compares two pairs, not a total with two caps.
+        figures: (
             <dl className="figures">
                 <div className="figure">
                     <dt>Visite, dossier et bail<span>plafond {euros(check.lettingCap)}</span></dt>
@@ -61,6 +70,8 @@ function Capped({ paid, check }: { paid: AgencyFees; check: FeesCheck })
                     </div>
                 )}
             </dl>
+        ),
+        body: (
             <section className="findings">
                 <p>
                     Plafonds retenus&nbsp;: {euros(check.caps.letting[check.zone])} par m² {feeZones[check.zone]} et {euros(check.caps.inspection)} par
@@ -74,6 +85,6 @@ function Capped({ paid, check }: { paid: AgencyFees; check: FeesCheck })
                 )}
                 <p>La part du locataire ne peut pas non plus dépasser celle du propriétaire.</p>
             </section>
-        </>
-    );
+        ),
+    };
 }

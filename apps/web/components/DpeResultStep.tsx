@@ -4,6 +4,7 @@ import type { Listing } from "@plafond/ademe";
 
 import { LabelBadge } from "./LabelBadge";
 import { Progress } from "./Progress";
+import { ResultFrame } from "./ResultFrame";
 
 export interface DpeResultProps
 {
@@ -26,36 +27,43 @@ export function DpeResultStep({ listing, raisedOn, decency, increase, writable, 
     const updatable = listing.electric && dpe.establishedOn < reform && (dpe.label === "F" || dpe.label === "G");
 
     return (
-        <main className="screen result">
-            {onBack !== undefined && <button type="button" className="back" onClick={onBack}>Modifier le bail</button>}
-            <Progress at={4} of={4} label="le résultat" />
-            <h1 className="headline-dpe">
-                <LabelBadge label={dpe.label} />
-                <span>Logement classé {dpe.label}</span>
-            </h1>
-            <p className="lead">
-                DPE n° {dpe.number}, établi le {frenchDay(dpe.establishedOn)}, valable jusqu'au {frenchDay(dpe.validUntil)}. Son
-                original se lit sur l'<a href="https://observatoire-dpe-audit.ademe.fr/">observatoire de l'ADEME</a> avec ce
-                numéro.
-            </p>
-            <section className="findings">
-                <h2>Ce que cela change pour vous</h2>
-                {increase !== null && raisedOn !== null && <p>{risen(increase, raisedOn, dpe.label)}</p>}
-                <p>{decent(decency, dpe.label)}</p>
-                {updatable && (
-                    <p>
-                        Ce DPE date d'avant le {frenchDay(reform)}. Le calcul a changé depuis en faveur des logements chauffés à
-                        l'électricité, et une mise à jour gratuite du DPE peut améliorer la classe.
+        <ResultFrame
+            back={onBack !== undefined && <button type="button" className="back" onClick={onBack}>Modifier le bail</button>}
+            head={(
+                <>
+                    <Progress at={4} of={4} label="le résultat" />
+                    <h1 className="headline-dpe">
+                        <LabelBadge label={dpe.label} />
+                        <span>Logement classé {dpe.label}</span>
+                    </h1>
+                    <p className="lead">
+                        DPE n° {dpe.number}, établi le {frenchDay(dpe.establishedOn)}, valable jusqu'au {frenchDay(dpe.validUntil)}. Son
+                        original se lit sur l'<a href="https://observatoire-dpe-audit.ademe.fr/">observatoire de l'ADEME</a> avec ce
+                        numéro.
                     </p>
-                )}
-            </section>
-            <div className="grow" />
-            <div className="stack">
-                {writable && <button type="button" className="primary" onClick={onWrite}>Préparer la lettre au propriétaire</button>}
-                {onHelp !== undefined && <button type="button" className="secondary" onClick={onHelp}>Trouver une aide gratuite</button>}
-            </div>
-            <p className="fine">Une estimation, pas un conseil juridique.</p>
-        </main>
+                </>
+            )}
+            body={(
+                <section className="findings">
+                    <h2>Ce que cela change pour vous</h2>
+                    {increase !== null && raisedOn !== null && <p>{risen(increase, raisedOn, dpe.label)}</p>}
+                    <p>{decent(decency, dpe.label)}</p>
+                    {updatable && (
+                        <p>
+                            Ce DPE date d'avant le {frenchDay(reform)}. Le calcul a changé depuis en faveur des logements chauffés à
+                            l'électricité, et une mise à jour gratuite du DPE peut améliorer la classe.
+                        </p>
+                    )}
+                </section>
+            )}
+            actions={(
+                <>
+                    {writable && <button type="button" className="primary" onClick={onWrite}>Préparer la lettre au propriétaire</button>}
+                    {onHelp !== undefined && <button type="button" className="secondary" onClick={onHelp}>Trouver une aide gratuite</button>}
+                </>
+            )}
+            fine="Une estimation, pas un conseil juridique."
+        />
     );
 }
 
