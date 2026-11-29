@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormEvent } from "react";
+import { Fragment, useState, type FormEvent } from "react";
 
 import { chargeKinds, type ChargeKind } from "@plafond/domain";
 
@@ -37,14 +37,25 @@ export function ChargesFormStep({ fields, errors, onAnswer }: ChargesFormProps)
 
     const value = (key: string) => fields[key] ?? "";
     const opened = [...rare].some((id) => value(amountKey(id)).trim() !== "" || errors[amountKey(id)] !== undefined);
+    // Most statements bill no caretaker: the question about one waits for an amount on that line.
+    const [caretaken, setCaretaken] = useState(value(amountKey("caretaker")).trim() !== "" || errors.caretaker !== undefined);
+
+    function follow(target: EventTarget | null)
+    {
+        const input = target as HTMLInputElement | null;
+        if (input?.id === amountKey("caretaker"))
+        {
+            setCaretaken(input.value.trim() !== "");
+        }
+    }
 
     function line(kind: ChargeKind)
     {
         const id = amountKey(kind.id);
         const error = errors[id];
 
-        return (
-            <div key={kind.id} className="amount-row">
+        const row = (
+            <div className="amount-row">
                 <label htmlFor={id}>{kind.name}</label>
                 <span className="amount-input">
                     <input
@@ -62,6 +73,23 @@ export function ChargesFormStep({ fields, errors, onAnswer }: ChargesFormProps)
                 {error !== undefined && <p id={`${id}-error`} className="error">{error}</p>}
             </div>
         );
+
+        return (
+            <Fragment key={kind.id}>
+                {row}
+                {kind.verdict === "caretaker" && caretaken && (
+                    <div className="question">
+                        <Choice
+                            name="caretaker"
+                            legend={"Que fait le gardien\u00A0?"}
+                            options={tasks}
+                            value={value("caretaker")}
+                            error={errors.caretaker}
+                        />
+                    </div>
+                )}
+            </Fragment>
+        );
     }
 
     return (
@@ -74,9 +102,7 @@ export function ChargesFormStep({ fields, errors, onAnswer }: ChargesFormProps)
                 votre décompte annuel : Plafond met à part ceux qu'il n'a pas le droit de vous faire payer.
             </p>
             <a className="rule" href={`../guides/${guideFor("charges/").slug}/`}>Comprendre la règle</a>
-            <LocalForm className="stack form" noValidate onSubmit={answer}>
-                <h2 className="section">Le logement</h2>
-                <Typed id="address" label="Adresse du logement" type="address" value={value("address")} error={errors.address} />
+            <LocalForm className="stack form" noValidate onSubmit={answer} onChange={(event: { target: EventTarget | null }) => follow(event.target)}>
                 <h2 className="section">La régularisation</h2>
                 <Typed id="year" label="Année des charges" value={value("year")} error={errors.year} />
                 <Typed id="receivedOn" label="Date de réception du décompte" type="date" value={value("receivedOn")} error={errors.receivedOn} />
@@ -96,15 +122,6 @@ export function ChargesFormStep({ fields, errors, onAnswer }: ChargesFormProps)
                         {chargeKinds.filter((kind) => rare.has(kind.id)).map(line)}
                     </details>
                 </section>
-                <div className="question">
-                    <Choice
-                        name="caretaker"
-                        legend={"Que fait le gardien, s'il y en a un\u00A0?"}
-                        options={tasks}
-                        value={value("caretaker")}
-                        error={errors.caretaker}
-                    />
-                </div>
                 {errors.lines !== undefined && <p className="error" role="alert">{errors.lines}</p>}
                 <button type="submit" className="primary">Vérifier ma régularisation</button>
             </LocalForm>

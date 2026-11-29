@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 
 import { chargesStart, nextCharges, type ChargesEvent, type ChargesStep } from "../lib/charges-flow";
 import { helpers } from "../lib/help";
-import { withRemembered } from "../lib/logement";
 import { todayInParis } from "../lib/today";
 import { ChargesFormStep } from "./ChargesFormStep";
 import { ChargesResultStep } from "./ChargesResultStep";
 import { HelpStep } from "./HelpStep";
+import { LetterAddressStep } from "./LetterAddressStep";
 import { LetterStep } from "./LetterStep";
 import { rememberAddress, useLogement } from "./useLogement";
 
@@ -31,9 +31,9 @@ export function Decompte({ needs = live }: { needs?: ChargesNeeds })
 
     function go(event: ChargesEvent)
     {
-        if (event.type === "answered")
+        if (event.type === "addressed")
         {
-            rememberAddress(event.fields.address ?? "");
+            rememberAddress(event.address);
         }
 
         setStep((current) => nextCharges(current, event, { on: todayInParis(needs.now()) }));
@@ -44,10 +44,7 @@ export function Decompte({ needs = live }: { needs?: ChargesNeeds })
     switch (step.at)
     {
         case "form":
-        {
-            const start = withRemembered(step.fields, step === chargesStart, logement);
-            return <ChargesFormStep key={start.key} fields={start.fields} errors={step.errors} onAnswer={(fields) => go({ type: "answered", fields })} />;
-        }
+            return <ChargesFormStep fields={step.fields} errors={step.errors} onAnswer={(fields) => go({ type: "answered", fields })} />;
 
         case "result":
             return (
@@ -55,9 +52,21 @@ export function Decompte({ needs = live }: { needs?: ChargesNeeds })
                     regularised={step.regularised}
                     check={step.check}
                     on={step.on}
-                    writable={step.letter !== null}
-                    onWrite={() => go({ type: "wrote" })}
+                    writable={step.writable}
+                    onWrite={() => go({ type: "wrote", address: logement?.address })}
                     onHelp={() => go({ type: "helped" })}
+                    onBack={back}
+                />
+            );
+
+        case "address":
+            return (
+                <LetterAddressStep
+                    title="La lettre au propriétaire"
+                    lead="L'adresse du logement figure en tête de la lettre, avec les sommes que vous contestez."
+                    address={step.address}
+                    error={step.addressError}
+                    onAddress={(address) => go({ type: "addressed", address })}
                     onBack={back}
                 />
             );

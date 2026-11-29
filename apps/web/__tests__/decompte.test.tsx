@@ -26,7 +26,18 @@ async function press(host: HTMLElement, label: string): Promise<void>
     });
 }
 
-test("a statement typed in leads to what was charged wrongly, the letter and back", async () =>
+// Typing as a person does: React hears the input event, not a value set from outside.
+async function type(host: HTMLElement, id: string, value: string): Promise<void>
+{
+    const field = host.querySelector<HTMLInputElement>(`#${id}`)!;
+    await act(async () =>
+    {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, value);
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+}
+
+test("a statement typed in leads to what was charged wrongly, the address, the letter and back", async () =>
 {
     const host = document.createElement("div");
     document.body.append(host);
@@ -36,8 +47,9 @@ test("a statement typed in leads to what was charged wrongly, the letter and bac
         createRoot(host).render(<Decompte needs={{ now: () => new Date("2026-03-01T10:00:00Z") }} />);
     });
 
+    expect(host.querySelector("#address")).toBeNull();
+    expect(host.querySelector('input[name="caretaker"]')).toBeNull();
     const values: [string, string][] = [
-        ["address", "12 Rue des Lilas 69003 Lyon"],
         ["year", "2024"],
         ["receivedOn", "2026-02-10"],
         ["provisions", "900"],
@@ -49,7 +61,7 @@ test("a statement typed in leads to what was charged wrongly, the letter and bac
     ];
     for (const [id, value] of values)
     {
-        host.querySelector<HTMLInputElement>(`#${id}`)!.value = value;
+        await type(host, id, value);
     }
 
     host.querySelector<HTMLInputElement>('input[name="caretaker"][value="one"]')!.checked = true;
@@ -61,8 +73,12 @@ test("a statement typed in leads to what was charged wrongly, the letter and bac
     expect(host.querySelector("h1")?.textContent).toContain("590,00");
 
     await press(host, "Préparer la lettre");
+    expect(host.querySelector("h1")?.textContent).toBe("La lettre au propriétaire");
+    await type(host, "address", "12 Rue des Lilas 69003 Lyon");
+    await press(host, "Voir la lettre");
     expect(host.textContent).toContain("Lyon, le 1er mars 2026");
 
+    await press(host, "Retour au résultat");
     await press(host, "Retour au résultat");
     await press(host, "Modifier les réponses");
     expect(host.querySelector<HTMLInputElement>("#amount-insurance")!.value).toBe("150");
