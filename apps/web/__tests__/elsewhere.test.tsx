@@ -9,7 +9,7 @@ const checks = page.match(/<a[^>]*class="check"[^>]*>.*?<\/a>/gs) ?? [];
 
 test("a tenant elsewhere in France gets the six checks that do not depend on the town, and no rent cap", () =>
 {
-    expect(checks.map((check) => check.match(/href="([^"]+)"/)![1])).toEqual(["../revision/", "../dpe/", "../depot/", "../charges/", "../preavis/", "../frais-agence/"]);
+    expect(checks.map((check) => check.match(/href="([^"]+)"/)![1])).toEqual(["../frais-agence/", "../preavis/", "../depot/", "../charges/", "../revision/", "../dpe/"]);
     expect(page).not.toMatch(/href="[^"]*loyer\//);
 });
 

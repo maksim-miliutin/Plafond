@@ -42,7 +42,7 @@ test("every check is offered one floor up, even before the map loads", () =>
 {
     const tiles = paris().match(/<a[^>]*class="check"[^>]*>.*?<\/a>/gs) ?? [];
 
-    expect(tiles.map((tile) => tile.match(/href="([^"]*)"/)?.[1])).toEqual(["../loyer/", "../revision/", "../dpe/", "../depot/", "../charges/", "../preavis/", "../frais-agence/"]);
+    expect(tiles.map((tile) => tile.match(/href="([^"]*)"/)?.[1])).toEqual(["../loyer/", "../frais-agence/", "../preavis/", "../depot/", "../charges/", "../revision/", "../dpe/"]);
     expect(tiles[0]).toContain("Dans les 20 arrondissements, avec l&#x27;encadrement des loyers.");
     expect(tiles[0]).not.toContain("Lyon");
 });

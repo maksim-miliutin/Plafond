@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import type { FeeCaps } from "@plafond/domain";
 import type { ZoneLists } from "@plafond/import";
 
-import { homeQuestions, reletQuestion } from "./Checks";
+import { CheckDrawing, homeQuestions, reletQuestion } from "./Checks";
 import { HomeMap, zoneSentenceOf, type MapName } from "./HomeMap";
 import { clearLogement, rememberLogement, useLogement } from "./useLogement";
 import { feeZoneOn, tenseOn } from "../lib/commune-zone";
@@ -59,11 +59,14 @@ export function HomeChoice({ maps, communes, capped, lists, fees }: HomeSources)
     const list = (
         <section key="questions" className="questions" aria-label="Les sept vérifications">
             <ul>
-                {questions.map(({ href, question }) => (
+                {questions.map(({ href, question, drawing }) => (
                     <li key={href}>
                         <a href={chosen !== undefined && takesCommune.includes(href) ? `${href}?commune=${chosen.code}` : href}>
-                            <strong>{question}</strong>
-                            {answers[href] !== undefined && <span className="answer">{answers[href]}</span>}
+                            <span className="drawing"><CheckDrawing drawing={drawing} size={24} /></span>
+                            <span className="words">
+                                <strong>{question}</strong>
+                                {answers[href] !== undefined && <span className="answer">{answers[href]}</span>}
+                            </span>
                         </a>
                     </li>
                 ))}
