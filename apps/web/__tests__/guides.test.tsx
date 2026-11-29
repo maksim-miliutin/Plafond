@@ -1,9 +1,32 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 
+import { feeCapsOf, indexOf } from "@plafond/import";
+
+import SupplementGuide from "../app/guides/complement-de-loyer/page";
+import { AddressStep } from "../components/AddressStep";
+import { ChargesFormStep } from "../components/ChargesFormStep";
+import { CityPage } from "../components/CityPage";
+import { CommuneLinks } from "../components/CommuneLinks";
+import { DepositFormStep } from "../components/DepositFormStep";
+import { DistrictLinks } from "../components/DistrictLinks";
+import { DpeFindStep } from "../components/DpeFindStep";
+import { FeeCapsTable } from "../components/FeeCapsTable";
+import { FeesFormStep } from "../components/FeesFormStep";
 import { Guide } from "../components/Guide";
+import { IndexTable } from "../components/IndexTable";
+import { NoticeFormStep } from "../components/NoticeFormStep";
+import { RevisionFormStep } from "../components/RevisionFormStep";
+import { feesStart } from "../lib/fees-flow";
 import { guides } from "../lib/guides";
+import { noticeStart } from "../lib/notice-flow";
+import { revisionStart } from "../lib/revision-flow";
 import { pages } from "../lib/site";
+
+// Every module is read before the first test: imported inside a test, a dozen of them ran past the five seconds a test gets
+// on a busy Windows machine.
+import feeSeed from "../../../db/seed/agency-fees.json" with { type: "json" };
+import irlSeed from "../../../db/seed/irl.json" with { type: "json" };
 
 test("every guide is a page of its own in the table, so it gets its title, its card and a place in the sitemap", () =>
 {
@@ -63,17 +86,6 @@ test("the deposit guide's worked example matches the rule it explains", () =>
 
 test("the two city pages list every guide between them, and each check's first screen links to its own", async () =>
 {
-    const { CityPage } = await import("../components/CityPage");
-    const { AddressStep } = await import("../components/AddressStep");
-    const { DpeFindStep } = await import("../components/DpeFindStep");
-    const { DepositFormStep } = await import("../components/DepositFormStep");
-    const { ChargesFormStep } = await import("../components/ChargesFormStep");
-    const { NoticeFormStep } = await import("../components/NoticeFormStep");
-    const { noticeStart } = await import("../lib/notice-flow");
-    const { FeesFormStep } = await import("../components/FeesFormStep");
-    const { feesStart } = await import("../lib/fees-flow");
-    const { RevisionFormStep } = await import("../components/RevisionFormStep");
-    const { revisionStart } = await import("../lib/revision-flow");
     const spans = [{ from: "2019-07-01", lastDay: "2026-11-24" }];
     const cities = renderToStaticMarkup(<CityPage city="paris" areas={[]} spans={spans} links={[]} />) + renderToStaticMarkup(<CityPage city="lyon" areas={[]} spans={spans} links={[]} />);
 
@@ -99,7 +111,6 @@ test("the two city pages list every guide between them, and each check's first s
 
 test("the rent guide lists every arrondissement, so search engines and readers reach each quartier from it", async () =>
 {
-    const { DistrictLinks } = await import("../components/DistrictLinks");
     const rent = guides.find((guide) => guide.slug === "encadrement-des-loyers-paris")!;
     const districts = Array.from({ length: 20 }, (_, index) => ({ slug: index === 0 ? "paris-1er" : `paris-${index + 1}e`, number: index + 1 }));
     const page = renderToStaticMarkup(<Guide guide={rent} more={<DistrictLinks districts={districts} />} />);
@@ -131,7 +142,6 @@ test("Lyon has its own guide, with the day its control began and the annulled de
 
 test("the Lyon guide lists each commune's page, so readers and search engines reach every zone from it", async () =>
 {
-    const { CommuneLinks } = await import("../components/CommuneLinks");
     const lyon = guides.find((guide) => guide.slug === "encadrement-des-loyers-lyon")!;
     const communes = [{ slug: "lyon-1er-arrondissement", name: "Lyon 1er Arrondissement" }, { slug: "villeurbanne", name: "Villeurbanne" }];
     const page = renderToStaticMarkup(<Guide guide={lyon} more={<CommuneLinks communes={communes} />} />);
@@ -143,11 +153,8 @@ test("the Lyon guide lists each commune's page, so readers and search engines re
 
 test("the agency fees guide shows every row of caps from the seed, with its dates and its text", async () =>
 {
-    const { FeeCapsTable } = await import("../components/FeeCapsTable");
-    const seed = (await import("../../../db/seed/agency-fees.json")).default;
-    const { feeCapsOf } = await import("@plafond/import");
     const fees = guides.find((guide) => guide.slug === "frais-d-agence")!;
-    const page = renderToStaticMarkup(<Guide guide={fees} more={<FeeCapsTable caps={feeCapsOf(seed)} />} />);
+    const page = renderToStaticMarkup(<Guide guide={fees} more={<FeeCapsTable caps={feeCapsOf(feeSeed)} />} />);
 
     expect(fees.check.href).toBe("frais-agence/");
     expect(page.match(/<table/g)).toHaveLength(2);
@@ -177,7 +184,6 @@ test("the agency fees guide names the zones and the way to be paid back, and lea
 
 test("the complement guide lists the nine characteristics that bar a complement, from the table the result screen uses", async () =>
 {
-    const { default: SupplementGuide } = await import("../app/guides/complement-de-loyer/page");
     const page = renderToStaticMarkup(<SupplementGuide />);
     const listed = /<ul class="bars">(.*?)<\/ul>/.exec(page)?.[1] ?? "";
 
@@ -193,7 +199,6 @@ test("the complement guide lists the nine characteristics that bar a complement,
 // notes; the DRIHL's word on renovation in its leaflet for tenants. No judgment was read in full.
 test("the complement guide sets out what judges accepted and rejected, each with its court, day and number, and judges no complement itself", async () =>
 {
-    const { default: SupplementGuide } = await import("../app/guides/complement-de-loyer/page");
     const page = renderToStaticMarkup(<SupplementGuide />);
     const accepted = /<h2>Ce que les juges ont admis<\/h2>(.*?)<\/section>/.exec(page)?.[1] ?? "";
     const rejected = /<h2>Ce que les juges ont écarté<\/h2>(.*?)<\/section>/.exec(page)?.[1] ?? "";
@@ -263,11 +268,8 @@ test("both city guides say a lower rent is claimed within a year, from when, and
 
 test("the revision guide shows the index of the last three years from the seed, newest first, with its source", async () =>
 {
-    const { IndexTable } = await import("../components/IndexTable");
-    const seed = (await import("../../../db/seed/irl.json")).default;
-    const { indexOf } = await import("@plafond/import");
     const rise = guides.find((guide) => guide.slug === "revision-du-loyer")!;
-    const read = indexOf(seed);
+    const read = indexOf(irlSeed);
     const page = renderToStaticMarkup(<Guide guide={rise} more={<IndexTable index={read} />} />);
     const rows = page.match(/<tr>.*?<\/tr>/gs) ?? [];
 

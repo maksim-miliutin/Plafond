@@ -1,15 +1,21 @@
 /// <reference types="vite/client" />
 import { expect, test } from "vitest";
 
-import { decreesOf, parisRates, quartiersOf } from "@plafond/import";
+import { decreesOf, lyonSeed, parisRates, quartiersOf } from "@plafond/import";
 import type { Quartier, Rate } from "@plafond/domain";
 
+// Every module is read before the first test: imported inside a test, they ran close to the five seconds a test gets on a
+// busy Windows machine.
+import lyonEarly from "../../../db/seed/lyon-2022-2023.csv?raw";
+import lyonRecent from "../../../db/seed/lyon-2025-2026.csv?raw";
+import lyonDecrees from "../../../db/seed/lyon-decrees.json" with { type: "json" };
 import annex from "../../../db/seed/paris-annex-2026.csv?raw";
 import table from "../../../db/seed/paris-rates.csv?raw";
 import sectors from "../../../db/seed/paris-sectors-2026.csv?raw";
 import decrees from "../../../db/seed/paris-decrees.json" with { type: "json" };
 import outlines from "../../../db/seed/paris-quartiers.json" with { type: "json" };
-import { arrondissementPages, placePages, slugOf } from "../lib/places";
+import { arrondissementPages, communePages, placePages, slugOf } from "../lib/places";
+import { communeMetadata, districtMetadata, placeMetadata } from "../lib/site";
 import { rate } from "./fixtures";
 
 test("a quartier's name becomes an address without accents, apostrophes or capitals", () =>
@@ -62,7 +68,6 @@ test("each arrondissement gathers its four quartiers, with the lowest and highes
 
 test("every quartier's title and description fit what search engines show", async () =>
 {
-    const { placeMetadata } = await import("../lib/site");
     const rates = parisRates({ table, annex, sectors, decrees: decreesOf(decrees) });
 
     for (const page of placePages(rates, quartiersOf(outlines)))
@@ -76,7 +81,6 @@ test("every quartier's title and description fit what search engines show", asyn
 
 test("every arrondissement's title and description fit what search engines show", async () =>
 {
-    const { districtMetadata } = await import("../lib/site");
     const rates = parisRates({ table, annex, sectors, decrees: decreesOf(decrees) });
 
     for (const district of arrondissementPages(placePages(rates, quartiersOf(outlines))))
@@ -90,11 +94,6 @@ test("every arrondissement's title and description fit what search engines show"
 
 test("each of Lyon's ten communes gets a page with the zones it lies in, each zone with its 20 rents of the latest decree", async () =>
 {
-    const { lyonSeed } = await import("@plafond/import");
-    const { communePages } = await import("../lib/places");
-    const lyonEarly = (await import("../../../db/seed/lyon-2022-2023.csv?raw")).default;
-    const lyonRecent = (await import("../../../db/seed/lyon-2025-2026.csv?raw")).default;
-    const lyonDecrees = (await import("../../../db/seed/lyon-decrees.json")).default;
     const seeded = lyonSeed({ tables: new Map([[2022, lyonEarly], [2025, lyonRecent]]), annexes: new Map(), decrees: decreesOf(lyonDecrees) });
     const pages = communePages(seeded.rates, seeded.outlines, seeded.zoning);
 
@@ -109,7 +108,6 @@ test("each of Lyon's ten communes gets a page with the zones it lies in, each zo
         expect(page.zones.every((zone) => zone.rents.length === 20 && zone.rents.every((rent) => rent.furnished > rent.empty)), page.slug).toBe(true);
     }
 
-    const { communeMetadata } = await import("../lib/site");
     for (const page of pages)
     {
         expect(String(communeMetadata(page).title).length, page.slug).toBeLessThanOrEqual(60);
