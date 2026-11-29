@@ -5,16 +5,18 @@ import type { FormEvent } from "react";
 import { Typed } from "./Fields";
 import { LocalForm } from "./LocalForm";
 
-export interface NoticeAddressProps
+export interface LetterAddressProps
 {
+    title: string;  // the letter's own name, as the result's button named it
+    lead: string;  // what the letter puts beside the address
     address: string;  // the one kept on the device, or the one typed before
     error?: string;
     onAddress?: (address: string) => void;
     onBack?: () => void;
 }
 
-// The letter needs the address the notice did not: it is asked only now, when the tenant wants the letter.
-export function NoticeAddressStep({ address, error, onAddress, onBack }: NoticeAddressProps)
+// The letter needs the address the check did not: it is asked only now, when the tenant wants the letter.
+export function LetterAddressStep({ title, lead, address, error, onAddress, onBack }: LetterAddressProps)
 {
     function send(event: FormEvent<HTMLFormElement>)
     {
@@ -26,8 +28,8 @@ export function NoticeAddressStep({ address, error, onAddress, onBack }: NoticeA
     return (
         <main className="screen">
             {onBack !== undefined && <button type="button" className="back" onClick={onBack}>Retour au résultat</button>}
-            <h1 className="title">La lettre de congé</h1>
-            <p className="lead">L'adresse du logement figure en tête de la lettre, avec la date de fin du préavis.</p>
+            <h1 className="title">{title}</h1>
+            <p className="lead">{lead}</p>
             <LocalForm className="stack form" noValidate onSubmit={send}>
                 <Typed id="address" label="Adresse du logement" type="address" value={address} error={error} />
                 <button type="submit" className="primary">Voir la lettre</button>

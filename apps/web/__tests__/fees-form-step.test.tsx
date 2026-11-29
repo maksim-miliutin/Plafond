@@ -11,7 +11,7 @@ function page(fields: Partial<FeesFields> = {}, errors: FeesErrors = {}): string
 
 test("every typed answer has its labelled field, and the zone is a named group of four", () =>
 {
-    for (const id of ["address", "surface", "signedOn", "letting", "inspection"])
+    for (const id of ["surface", "signedOn", "letting", "inspection"])
     {
         expect(page(), id).toMatch(new RegExp(`<label for="${id}"`));
     }
@@ -19,6 +19,17 @@ test("every typed answer has its labelled field, and the zone is a named group o
     expect(page().match(/name="zone"/g)).toHaveLength(4);
     expect(page()).toMatch(/name="zone" value="unknown"/);
     expect(page().match(/<legend/g)).toHaveLength(1);
+});
+
+// The address belongs to the letter, asked once the tenant wants one; the zone depends on the lease's date, asked first.
+test("the form asks no address, and the lease's date comes before the zone", () =>
+{
+    const shown = page();
+
+    expect(shown).not.toContain('id="address"');
+    expect(shown.indexOf('id="signedOn"')).toBeLessThan(shown.indexOf('name="zone"'));
+    expect(shown.indexOf('id="surface"')).toBeLessThan(shown.indexOf('id="signedOn"'));
+    expect(shown.indexOf('name="zone"')).toBeLessThan(shown.indexOf('id="letting"'));
 });
 
 test("the zone question says where the zones lie", () =>

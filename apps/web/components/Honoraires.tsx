@@ -8,13 +8,13 @@ import type { FeeCaps } from "@plafond/domain";
 
 import { feesStart, nextFees, type FeesEvent, type FeesStep } from "../lib/fees-flow";
 import { communeOf } from "../lib/commune-zone";
-import { withRemembered } from "../lib/logement";
 import { unpackRegion } from "../lib/region";
 import { helpers } from "../lib/help";
 import { todayInParis } from "../lib/today";
 import { FeesFormStep } from "./FeesFormStep";
 import { FeesResultStep } from "./FeesResultStep";
 import { HelpStep } from "./HelpStep";
+import { LetterAddressStep } from "./LetterAddressStep";
 import { LetterStep } from "./LetterStep";
 import { rememberAddress, useLogement } from "./useLogement";
 
@@ -51,9 +51,9 @@ export function Honoraires({ caps, zones, needs = live }: { caps: readonly FeeCa
 
     function go(event: FeesEvent)
     {
-        if (event.type === "answered")
+        if (event.type === "addressed")
         {
-            rememberAddress(event.fields.address);
+            rememberAddress(event.address);
         }
 
         setStep((current) => nextFees(current, event, { on: todayInParis(needs.now()), caps }));
@@ -64,28 +64,36 @@ export function Honoraires({ caps, zones, needs = live }: { caps: readonly FeeCa
     switch (step.at)
     {
         case "form":
-        {
-            const start = withRemembered(step.fields, step === feesStart, logement);
             return (
                 <FeesFormStep
-                    key={start.key}
-                    fields={start.fields}
+                    fields={step.fields}
                     errors={step.errors}
                     onAnswer={(fields) => go({ type: "answered", fields })}
                     commune={commune === undefined || zones === undefined ? undefined : { commune, lists: zones.lists }}
                     today={todayInParis(needs.now())}
                 />
             );
-        }
 
         case "result":
             return (
                 <FeesResultStep
                     paid={step.paid}
                     check={step.check}
-                    writable={step.letter !== null}
-                    onWrite={() => go({ type: "wrote" })}
+                    writable={step.writable}
+                    onWrite={() => go({ type: "wrote", address: logement?.address })}
                     onHelp={() => go({ type: "helped" })}
+                    onBack={back}
+                />
+            );
+
+        case "address":
+            return (
+                <LetterAddressStep
+                    title="La lettre à l'agence"
+                    lead="L'adresse du logement figure dans la lettre, avec les honoraires facturés."
+                    address={step.address}
+                    error={step.addressError}
+                    onAddress={(address) => go({ type: "addressed", address })}
                     onBack={back}
                 />
             );
