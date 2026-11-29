@@ -85,7 +85,7 @@ export function RevisionFormStep({ fields, errors, onAnswer }: RevisionFormProps
             <aside className="note">
                 <p>
                     Plafond utilise l'indice de la France hexagonale&nbsp;; la Corse et l'outre-mer ont leurs propres valeurs. Le calcul se
-                    fait sur votre appareil. Rien ne quitte votre appareil et rien n'est enregistré.
+                    fait sur votre appareil. Votre logement reste sur cet appareil jusqu'à ce que vous l'effaciez. Rien n'est envoyé à Plafond.
                 </p>
             </aside>
             <p className="fine">Une estimation, pas un conseil juridique. <a href="../mentions/">Mentions légales</a></p>

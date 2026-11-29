@@ -16,6 +16,12 @@ export function communeFrom<Commune extends RegionalCommune>(search: string, com
     return code === null || !/^\d[\dAB]\d{3}$/.test(code) ? undefined : communes.find((commune) => commune.code === code);
 }
 
+// The commune a form starts in: the one the link names, else the one the tenant's home, kept on the device, is in.
+export function communeOf<Commune extends RegionalCommune>(search: string, communes: readonly Commune[], remembered: string | undefined): Commune | undefined
+{
+    return communeFrom(search, communes) ?? (remembered === undefined ? undefined : communes.find((commune) => commune.code === remembered));
+}
+
 const covers = (list: { from: Day; until: Day }, day: Day) => list.from <= day && day < list.until;
 
 // The part of the list the commune was in on a day: décret n° 2026-831 from 1 January 2027, older versions of décret

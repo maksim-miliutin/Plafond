@@ -15,7 +15,7 @@ test("one labelled field takes either the diagnosis number or the address", () =
 test("the screen says where the address goes, and that nothing is kept", () =>
 {
     expect(page).toContain("ADEME");
-    expect(page).toContain("Rien n&#x27;est enregistré");
+    expect(page).toContain("Rien de ce que vous tapez ici n&#x27;est enregistré.");
     expect(page).toMatch(/<form[^>]*method="dialog"/);
 });
 

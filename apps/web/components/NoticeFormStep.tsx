@@ -102,7 +102,7 @@ export function NoticeFormStep({ fields, errors, onAnswer, commune }: NoticeForm
                 <button type="submit" className="primary">Calculer mon préavis</button>
             </LocalForm>
             <aside className="note">
-                <p>Le calcul se fait sur votre appareil. Rien ne quitte votre appareil et rien n'est enregistré.</p>
+                <p>Le calcul se fait sur votre appareil. Votre logement reste sur cet appareil jusqu'à ce que vous l'effaciez. Rien n'est envoyé à Plafond.</p>
             </aside>
             <p className="fine">Une estimation, pas un conseil juridique. <a href="../mentions/">Mentions légales</a></p>
         </main>

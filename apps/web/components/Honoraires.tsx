@@ -7,7 +7,8 @@ import type { RegionalCommune, ZoneLists } from "@plafond/import";
 import type { FeeCaps } from "@plafond/domain";
 
 import { feesStart, nextFees, type FeesEvent, type FeesStep } from "../lib/fees-flow";
-import { communeFrom } from "../lib/commune-zone";
+import { communeOf } from "../lib/commune-zone";
+import { withRemembered } from "../lib/logement";
 import { unpackRegion } from "../lib/region";
 import { helpers } from "../lib/help";
 import { todayInParis } from "../lib/today";
@@ -15,6 +16,7 @@ import { FeesFormStep } from "./FeesFormStep";
 import { FeesResultStep } from "./FeesResultStep";
 import { HelpStep } from "./HelpStep";
 import { LetterStep } from "./LetterStep";
+import { rememberAddress, useLogement } from "./useLogement";
 
 export interface FeesNeeds
 {
@@ -33,12 +35,14 @@ export function Honoraires({ caps, zones, needs = live }: { caps: readonly FeeCa
 {
     const [step, setStep] = useState<FeesStep>(feesStart);
     const [commune, setCommune] = useState<RegionalCommune | undefined>(undefined);
+    const logement = useLogement();
+    const remembered = logement?.commune?.code;
 
-    // The link's code is read in the browser: the page is built once for every commune.
+    // The link's code, or the home kept on the device, is read in the browser: the page is built once for every commune.
     useEffect(() =>
     {
-        setCommune(zones === undefined ? undefined : communeFrom(window.location.search, unpackRegion(zones.communes)));
-    }, [zones]);
+        setCommune(zones === undefined ? undefined : communeOf(window.location.search, unpackRegion(zones.communes), remembered));
+    }, [zones, remembered]);
 
     useEffect(() =>
     {
@@ -47,6 +51,11 @@ export function Honoraires({ caps, zones, needs = live }: { caps: readonly FeeCa
 
     function go(event: FeesEvent)
     {
+        if (event.type === "answered")
+        {
+            rememberAddress(event.fields.address);
+        }
+
         setStep((current) => nextFees(current, event, { on: todayInParis(needs.now()), caps }));
     }
 
@@ -55,15 +64,19 @@ export function Honoraires({ caps, zones, needs = live }: { caps: readonly FeeCa
     switch (step.at)
     {
         case "form":
+        {
+            const start = withRemembered(step.fields, step === feesStart, logement);
             return (
                 <FeesFormStep
-                    fields={step.fields}
+                    key={start.key}
+                    fields={start.fields}
                     errors={step.errors}
                     onAnswer={(fields) => go({ type: "answered", fields })}
                     commune={commune === undefined || zones === undefined ? undefined : { commune, lists: zones.lists }}
                     today={todayInParis(needs.now())}
                 />
             );
+        }
 
         case "result":
             return (

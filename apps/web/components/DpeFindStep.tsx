@@ -85,7 +85,7 @@ export function DpeFindStep({ typed = "", problem = null, busy = false, onSearch
             <aside className="note">
                 <p>
                     Le calcul se fait sur votre appareil. L'adresse part au service public de géocodage, puis son identifiant à
-                    l'ADEME, qui publie les DPE. Rien n'est enregistré.
+                    l'ADEME, qui publie les DPE. Rien de ce que vous tapez ici n'est enregistré.
                 </p>
             </aside>
             <p className="fine">Une estimation, pas un conseil juridique. <a href="../mentions/">Mentions légales</a></p>

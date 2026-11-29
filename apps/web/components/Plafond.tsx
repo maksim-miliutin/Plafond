@@ -18,6 +18,7 @@ import { LetterStep } from "./LetterStep";
 import { QuartierStep } from "./QuartierStep";
 import { ResultStep } from "./ResultStep";
 import { Brand } from "./Brand";
+import { rememberAddress, useLogement } from "./useLogement";
 
 export interface Needs
 {
@@ -41,6 +42,7 @@ const none: Tables = { rates: [], quartiers: [] };
 export function Plafond({ law, needs = live }: { law: readonly LawPeriod[]; needs?: Needs })
 {
     const [step, setStep] = useState<Step>(start);
+    const logement = useLogement();
     const [worlds, setWorlds] = useState<Partial<Record<City, Tables | Unreachable>>>({});
     const [busy, setBusy] = useState(false);
     const loading = useRef<Partial<Record<City, Promise<Tables | Unreachable>>>>({});
@@ -74,6 +76,7 @@ export function Plafond({ law, needs = live }: { law: readonly LawPeriod[]; need
 
     async function find(typed: string)
     {
+        rememberAddress(typed);
         setBusy(true);
         try
         {
@@ -111,7 +114,11 @@ export function Plafond({ law, needs = live }: { law: readonly LawPeriod[]; need
     switch (step.at)
     {
         case "address":
-            return <AddressStep typed={step.typed} problem={step.problem} simulator={simulatorOf(step.city)} busy={busy} onFind={find} />;
+        {
+            // The field keeps what it is first given: the kept address goes in before it is drawn, on the untouched start only.
+            const remembered = step === start ? logement?.address : undefined;
+            return <AddressStep key={remembered === undefined ? "asked" : "remembered"} typed={remembered ?? step.typed} problem={step.problem} simulator={simulatorOf(step.city)} busy={busy} onFind={find} />;
+        }
 
         case "quartier":
             return (

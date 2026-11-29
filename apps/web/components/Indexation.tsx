@@ -5,12 +5,14 @@ import { useEffect, useState } from "react";
 import type { IndexRow } from "@plafond/domain";
 
 import { helpers } from "../lib/help";
+import { withRemembered } from "../lib/logement";
 import { nextRevision, revisionStart, type RevisionEvent, type RevisionStep } from "../lib/revision-flow";
 import { todayInParis } from "../lib/today";
 import { HelpStep } from "./HelpStep";
 import { LetterStep } from "./LetterStep";
 import { RevisionFormStep } from "./RevisionFormStep";
 import { RevisionResultStep } from "./RevisionResultStep";
+import { rememberAddress, useLogement } from "./useLogement";
 
 export interface RevisionNeeds
 {
@@ -22,6 +24,7 @@ const live: RevisionNeeds = { now: () => new Date() };
 export function Indexation({ index, needs = live }: { index: readonly IndexRow[]; needs?: RevisionNeeds })
 {
     const [step, setStep] = useState<RevisionStep>(revisionStart);
+    const logement = useLogement();
 
     useEffect(() =>
     {
@@ -30,6 +33,11 @@ export function Indexation({ index, needs = live }: { index: readonly IndexRow[]
 
     function go(event: RevisionEvent)
     {
+        if (event.type === "answered")
+        {
+            rememberAddress(event.fields.address);
+        }
+
         setStep((current) => nextRevision(current, event, { on: todayInParis(needs.now()), index }));
     }
 
@@ -38,7 +46,10 @@ export function Indexation({ index, needs = live }: { index: readonly IndexRow[]
     switch (step.at)
     {
         case "form":
-            return <RevisionFormStep fields={step.fields} errors={step.errors} onAnswer={(fields) => go({ type: "answered", fields })} />;
+        {
+            const start = withRemembered(step.fields, step === revisionStart, logement);
+            return <RevisionFormStep key={start.key} fields={start.fields} errors={step.errors} onAnswer={(fields) => go({ type: "answered", fields })} />;
+        }
 
         case "result":
             return (

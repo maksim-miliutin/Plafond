@@ -94,3 +94,13 @@ export function forgetLogement(shelf: Shelf | null): void
         // Nothing was kept that could be cleared.
     }
 }
+
+// A check's first screen starts from the address the tenant gave in an earlier one. Its fields keep what they are first
+// given, so the address goes in before they are drawn, and a key tells the form to draw them again once it does; only the
+// untouched start takes it, never a form the tenant has already sent, cleared or not.
+export function withRemembered<Fields extends { address?: string }>(fields: Fields, fresh: boolean, logement: Logement | undefined): { fields: Fields; key: string }
+{
+    const address = fresh && (fields.address ?? "") === "" ? logement?.address : undefined;
+
+    return address === undefined ? { fields, key: "asked" } : { fields: { ...fields, address }, key: "remembered" };
+}

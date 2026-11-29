@@ -101,8 +101,8 @@ export function AddressStep({ typed = "", problem = null, simulator, busy = fals
                     <path d="M8 11V8a4 4 0 0 1 8 0v3" />
                 </svg>
                 <p>
-                    Le calcul se fait sur votre appareil. Votre adresse part seulement au service public de géocodage et
-                    n'est jamais enregistrée. Pas de compte, pas de publicité.
+                    Le calcul se fait sur votre appareil. Votre adresse part seulement au service public de géocodage. Votre logement
+                    reste sur cet appareil jusqu'à ce que vous l'effaciez. Rien n'est envoyé à Plafond. Pas de compte, pas de publicité.
                 </p>
             </aside>
             <p className="fine">Une estimation, pas un conseil juridique. <a href="../mentions/">Mentions légales</a></p>

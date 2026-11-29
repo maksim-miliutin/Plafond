@@ -12,6 +12,8 @@ const hosts: HTMLElement[] = [];
 afterEach(() =>
 {
     hosts.splice(0).forEach((host) => host.remove());
+    // A check keeps the address it was given: each test starts on a device that remembers nothing.
+    window.localStorage.clear();
 });
 
 async function press(host: HTMLElement, label: string): Promise<void>

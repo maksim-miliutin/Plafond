@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { forgetLogement, keepLogement, logementFrom, logementKey, readLogement, type Shelf } from "../lib/logement";
+import { forgetLogement, keepLogement, logementFrom, logementKey, readLogement, withRemembered, type Shelf } from "../lib/logement";
 
 // A shelf that keeps what it is given, as the browser's storage does, and one that refuses as it does in some private modes.
 function shelf(start: Record<string, string> = {}): Shelf & { held: Record<string, string> }
@@ -65,4 +65,17 @@ test("forgetting clears the shelf, and a shelf the browser refuses neither throw
     expect(() => forgetLogement(refusing)).not.toThrow();
     expect(readLogement(refusing)).toBeUndefined();
     expect(readLogement(null)).toBeUndefined();
+});
+
+// A check's form keeps what it is first given, so the address goes in before it is drawn, and only on the untouched start.
+test("a check starts from the address kept on the device, but never over one the tenant typed or cleared", () =>
+{
+    const kept = { commune: { code: "75056", name: "Paris 11e" }, address: "18 Rue Saint-Maur 75011 Paris" };
+    const blank = { address: "", surface: "" };
+
+    expect(withRemembered(blank, true, kept)).toEqual({ fields: { address: "18 Rue Saint-Maur 75011 Paris", surface: "" }, key: "remembered" });
+    expect(withRemembered(blank, false, kept)).toEqual({ fields: blank, key: "asked" });
+    expect(withRemembered({ address: "1 Rue A", surface: "" }, true, kept)).toEqual({ fields: { address: "1 Rue A", surface: "" }, key: "asked" });
+    expect(withRemembered(blank, true, { commune: kept.commune })).toEqual({ fields: blank, key: "asked" });
+    expect(withRemembered(blank, true, undefined)).toEqual({ fields: blank, key: "asked" });
 });
