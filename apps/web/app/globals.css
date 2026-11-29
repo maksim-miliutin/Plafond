@@ -1503,9 +1503,10 @@ a:hover
         font-size: 19px;
     }
 
-    /* A field and its button keep a hand's width: an address field across the whole page reads as a search bar. */
+    /* A field and its buttons keep a hand's width: an address field across the whole page reads as a search bar. */
     .screen:not(.home) .field,
     .screen:not(.home) .primary,
+    .screen:not(.home) .secondary,
     .screen:not(.home) .options
     {
         max-width: 520px;

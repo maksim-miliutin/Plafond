@@ -35,3 +35,16 @@ test("buttons stay a comfortable thumb's height, and cards are rounder than the 
     expect(px(rule(".figures"), "border-radius")).toBe(16);
     expect(px(rule(".check"), "border-radius")).toBe(16);
 });
+
+// The bug this guards: on a computer the letter's button kept a hand's width while the help button beside it ran across
+// the whole column, and the two read as unrelated.
+test("on a computer the second button keeps the same width as the first", () =>
+{
+    const desktop = stylesheet.slice(stylesheet.indexOf("@media (min-width: 960px)\n{\n    .screen:not(.home)\n"));
+    const start = desktop.indexOf("max-width: 520px;");
+    const selectors = desktop.slice(desktop.lastIndexOf("}", start) + 1, desktop.lastIndexOf("{", start));
+
+    expect(start).toBeGreaterThan(0);
+    expect(selectors).toContain(".screen:not(.home) .primary");
+    expect(selectors).toContain(".screen:not(.home) .secondary");
+});
