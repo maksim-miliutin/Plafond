@@ -1,18 +1,28 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 
-import { notice, type Leaving } from "@plafond/domain";
+import { lastMonthOf, notice, type Leaving } from "@plafond/domain";
 
 import { NoticeResultStep } from "../components/NoticeResultStep";
 
-const leaving: Leaving = { furnished: false, reasons: [], receivedOn: "2027-03-15", rent: 120000 };
+const leaving: Leaving = { furnished: false, reasons: [], receivedOn: "2027-03-15" };
 
-function page(change: Partial<Leaving> = {}, unsure = false): string
+function page(change: Partial<Leaving> = {}, unsure = false, rent: number | null = null): string
 {
     const left = { ...leaving, ...change };
     const ifTense = unsure ? notice({ ...left, reasons: ["tense"] }) : null;
+    const check = notice(left);
 
-    return renderToStaticMarkup(<NoticeResultStep check={notice(left)} receivedOn={left.receivedOn} ifTense={ifTense} onWrite={() => undefined} />);
+    return renderToStaticMarkup(
+        <NoticeResultStep
+            check={check}
+            receivedOn={left.receivedOn}
+            ifTense={ifTense}
+            rent={rent === null ? "" : String(rent / 100)}
+            lastMonth={rent === null ? null : lastMonthOf(check.endsOn, rent)}
+            onWrite={() => undefined}
+        />,
+    );
 }
 
 test("the headline gives the length, and the lead the day it ends counted from the landlord's receipt", () =>
@@ -22,11 +32,19 @@ test("the headline gives the length, and the lead the day it ends counted from t
     expect(page({ reasons: ["tense"] })).toMatch(/<h1[^>]*>.*Un mois.*de préavis<\/h1>/);
 });
 
-test("the last month's rent is shown with its days", () =>
+// The tenant came for a date: the rent is asked under it, for the last month's share, and only then shown.
+test("the rent is asked under the date, and the last month's share is shown with its days once it is given", () =>
 {
-    expect(page()).toContain("600,00 €");
-    expect(page()).toContain("Du 1er juin 2027 au 15 juin 2027, soit 15 jours sur 30.");
+    expect(page()).toMatch(/<label for="rent"[^>]*>Loyer mensuel charges comprises<\/label>/);
+    expect(page()).toContain("Calculer le dernier loyer");
+    expect(page()).not.toContain("Loyer et charges du dernier mois");
+    expect(page().indexOf("Fin du préavis")).toBeLessThan(page().indexOf('id="rent"'));
+
+    expect(page({}, false, 120000)).toContain("600,00\u00A0€");
+    expect(page({}, false, 120000)).toContain("Du 1er juin 2027 au 15 juin 2027, soit 15 jours sur 30.");
+    expect(page({}, false, 120000)).toContain('value="1200"');
 });
+
 
 test("a reason with a proof says what to join, and that without it the notice stays three months", () =>
 {

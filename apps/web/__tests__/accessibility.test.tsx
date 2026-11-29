@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 
-import { agencyFees, charges, check, deposit, letter, notice, revision, type AgencyFees, type Check, type Claim, type Contest, type Deposit, type FeeCaps, type IndexRow, type Leaving, type Revision, type Letter, type Regularisation, type Quartier, type Rate } from "@plafond/domain";
+import { agencyFees, charges, check, deposit, lastMonthOf, letter, notice, revision, type AgencyFees, type Check, type Claim, type Contest, type Deposit, type FeeCaps, type IndexRow, type Leaving, type Revision, type Letter, type Regularisation, type Quartier, type Rate } from "@plafond/domain";
 
 import type { Listing } from "@plafond/ademe";
 
@@ -18,6 +18,7 @@ import { DepositFormStep } from "../components/DepositFormStep";
 import { DepositResultStep } from "../components/DepositResultStep";
 import { ChargesFormStep } from "../components/ChargesFormStep";
 import { ChargesResultStep } from "../components/ChargesResultStep";
+import { NoticeAddressStep } from "../components/NoticeAddressStep";
 import { NoticeFormStep } from "../components/NoticeFormStep";
 import { NoticeResultStep } from "../components/NoticeResultStep";
 import { FeesFormStep } from "../components/FeesFormStep";
@@ -64,7 +65,7 @@ const listing: Listing = {
 
 const held: Deposit = { paid: 120000, rent: 120000, furnished: false, keysOn: "2026-07-01", conforming: true, addressGiven: true, returned: 0, returnedOn: null, on: "2026-10-03" };
 
-const leaving: Leaving = { furnished: false, reasons: [], receivedOn: "2027-03-15", rent: 120000 };
+const leaving: Leaving = { furnished: false, reasons: [], receivedOn: "2027-03-15" };
 
 const caps: FeeCaps[] = [{ from: "2026-01-01", until: "2027-01-01", letting: { "very-tense": 1210, tense: 1009, other: 807 }, inspection: 303, title: "Arrêté du 17 juillet 2025", url: "https://example.org/caps" }];
 const fees: AgencyFees = { zone: null, surface: 4250, letting: 80000, inspection: 15000, signedOn: "2026-03-01" };
@@ -89,8 +90,9 @@ const screens: Record<string, ReactElement> = {
     "deposit result": <DepositResultStep held={held} check={deposit(held)} writable onHelp={() => undefined} onBack={() => undefined} />,
     "charges form": <ChargesFormStep fields={chargesStart.at === "form" ? chargesStart.fields : {}} errors={{ lines: "Reportez au moins un poste de votre décompte." }} />,
     "charges result": <ChargesResultStep regularised={statement} check={charges(statement)} on="2026-03-01" writable onHelp={() => undefined} onBack={() => undefined} />,
-    "notice form": <NoticeFormStep fields={noticeStart.fields} errors={{ tense: "Indiquez si le logement est en zone tendue." }} />,
-    "notice result": <NoticeResultStep check={notice(leaving)} receivedOn="2027-03-15" ifTense={notice({ ...leaving, reasons: ["tense"] })} onHelp={() => undefined} onBack={() => undefined} />,
+    "notice form": <NoticeFormStep fields={{ ...noticeStart.fields, furnished: "no" }} errors={{ tense: "Indiquez si le logement est en zone tendue." }} />,
+    "notice result": <NoticeResultStep check={notice(leaving)} receivedOn="2027-03-15" ifTense={notice({ ...leaving, reasons: ["tense"] })} rent="1 200" lastMonth={lastMonthOf("2027-06-15", 120000)} rentError="Indiquez le loyer mensuel, charges comprises." onHelp={() => undefined} onBack={() => undefined} />,
+    "notice address": <NoticeAddressStep address="" error="Indiquez l'adresse du logement." onBack={() => undefined} />,
     "fees form": <FeesFormStep fields={feesStart.fields} errors={{ zone: "Indiquez la zone du logement." }} />,
     "fees result": <FeesResultStep paid={fees} check={agencyFees(fees, caps)} writable onHelp={() => undefined} onBack={() => undefined} />,
     "revision form": <RevisionFormStep fields={revisionStart.fields} errors={{ quarter: "Indiquez le trimestre de référence du bail." }} />,

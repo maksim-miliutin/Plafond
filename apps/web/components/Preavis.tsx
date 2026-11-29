@@ -7,12 +7,12 @@ import type { RegionalCommune } from "@plafond/import";
 import { communeOf } from "../lib/commune-zone";
 import { unpackRegion } from "../lib/region";
 import { helpers } from "../lib/help";
-import { withRemembered } from "../lib/logement";
 import { nextNotice, noticeStart, type NoticeEvent, type NoticeStep } from "../lib/notice-flow";
 import { todayInParis } from "../lib/today";
 import type { ZoneNeeds } from "./Honoraires";
 import { HelpStep } from "./HelpStep";
 import { LetterStep } from "./LetterStep";
+import { NoticeAddressStep } from "./NoticeAddressStep";
 import { NoticeFormStep } from "./NoticeFormStep";
 import { NoticeResultStep } from "./NoticeResultStep";
 import { rememberAddress, useLogement } from "./useLogement";
@@ -44,9 +44,9 @@ export function Preavis({ zones, needs = live }: { zones?: ZoneNeeds; needs?: No
 
     function go(event: NoticeEvent)
     {
-        if (event.type === "answered")
+        if (event.type === "addressed")
         {
-            rememberAddress(event.fields.address);
+            rememberAddress(event.address);
         }
 
         setStep((current) => nextNotice(current, event, { on: todayInParis(needs.now()) }));
@@ -57,18 +57,14 @@ export function Preavis({ zones, needs = live }: { zones?: ZoneNeeds; needs?: No
     switch (step.at)
     {
         case "form":
-        {
-            const start = withRemembered(step.fields, step === noticeStart, logement);
             return (
                 <NoticeFormStep
-                    key={start.key}
-                    fields={start.fields}
+                    fields={step.fields}
                     errors={step.errors}
                     onAnswer={(fields) => go({ type: "answered", fields })}
                     commune={commune === undefined || zones === undefined ? undefined : { commune, lists: zones.lists }}
                 />
             );
-        }
 
         case "result":
             return (
@@ -76,11 +72,18 @@ export function Preavis({ zones, needs = live }: { zones?: ZoneNeeds; needs?: No
                     check={step.check}
                     receivedOn={step.fields.receivedOn}
                     ifTense={step.ifTense}
-                    onWrite={() => go({ type: "wrote" })}
+                    rent={step.rent}
+                    lastMonth={step.lastMonth}
+                    rentError={step.rentError}
+                    onPrice={(rent) => go({ type: "priced", rent })}
+                    onWrite={() => go({ type: "wrote", address: logement?.address })}
                     onHelp={() => go({ type: "helped" })}
                     onBack={back}
                 />
             );
+
+        case "address":
+            return <NoticeAddressStep address={step.address} error={step.addressError} onAddress={(address) => go({ type: "addressed", address })} onBack={back} />;
 
         case "letter":
             return <LetterStep letter={step.letter} onBack={back} />;
