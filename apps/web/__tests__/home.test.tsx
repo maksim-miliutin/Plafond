@@ -29,7 +29,7 @@ test("the first screen asks what is happening, and leaves the guides to the city
 // A crawler and a tenant in a hurry both reach every check from the first screen, by its question, the rent first.
 test("the seven questions come right under the search for the home, each a plain link to its check", () =>
 {
-    const links = [...questions.matchAll(/<a href="([^"]+)"><strong>([^<]+)<\/strong><\/a>/g)].map(([, href, question]) => [href, question!.replaceAll("&#x27;", "'")]);
+    const links = [...questions.matchAll(/<a href="([^"]+)">.*?<strong>([^<]+)<\/strong><\/span><\/a>/g)].map(([, href, question]) => [href, question!.replaceAll("&#x27;", "'")]);
 
     expect(questions).toContain('aria-label="Les sept vérifications"');
     expect(links).toEqual([
