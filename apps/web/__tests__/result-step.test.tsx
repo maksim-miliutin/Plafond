@@ -28,11 +28,24 @@ test("the rent and the cap stand side by side, each under its own name", () =>
     expect(page()).toMatch(new RegExp(`Plafond légal</dt><dd[^>]*>1${thin}280,00${hard}€</dd>`));
 });
 
-test("the claim back says how far it reaches and why it stops there", () =>
+// The bug this guards: a lease younger than three years showed the same sum twice, as overpaid and as recoverable.
+test("the claim back is one line while all of it can be claimed", () =>
 {
+    const lines = page().match(/<div class="line">/g) ?? [];
+
+    expect(lines).toHaveLength(1);
     expect(page()).toContain(`2${thin}640,00${hard}€`);
     expect(page()).toContain("12 mois complets depuis le 1er septembre 2025");
-    expect(page()).toContain("trois dernières années");
+    expect(page()).not.toContain("trois dernières années");
+});
+
+test("past three years the claim back says how far it reaches and why it stops there", () =>
+{
+    const old = page({ on: "2029-01-15" });
+
+    expect(old.match(/<div class="line">/g) ?? []).toHaveLength(2);
+    expect(old).toContain("40 mois complets depuis le 1er septembre 2025");
+    expect(old).toContain("trois dernières années");
 });
 
 // The law of 21 November 2026 gives a year to claim a lower rent, and a letter to the landlord does not stop that clock.
