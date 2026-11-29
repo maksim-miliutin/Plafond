@@ -24,10 +24,26 @@ test("each kind of charge in the table has its own labelled amount, named as in 
     expect(page()).toContain("Taxe foncière");
 });
 
-test("the caretaker's tasks are one named group of three choices", () =>
+// Most statements bill no caretaker: the question waits for the line that needs it, and sits right under it.
+test("the caretaker's tasks are asked only once the caretaker's line has an amount, as one named group of three choices under it", () =>
 {
-    expect(page().match(/name="caretaker"/g)).toHaveLength(3);
-    expect(page()).toMatch(/<legend[^>]*>Que fait le gardien/);
+    const billed = renderToStaticMarkup(<ChargesFormStep fields={{ ...blank, "amount-caretaker": "400" }} errors={{}} />);
+
+    expect(page()).not.toContain('name="caretaker"');
+    expect(billed.match(/name="caretaker"/g)).toHaveLength(3);
+    expect(billed).toMatch(/<legend[^>]*>Que fait le gardien/);
+    expect(billed.indexOf('id="amount-caretaker"')).toBeLessThan(billed.indexOf('name="caretaker"'));
+    expect(billed.indexOf('name="caretaker"')).toBeLessThan(billed.indexOf('id="amount-manager-fees"'));
+});
+
+test("a caretaker's tasks left unanswered stay in sight with what is missing", () =>
+{
+    expect(page({ caretaker: "Indiquez ce que fait le gardien." })).toMatch(/<fieldset[^>]*aria-describedby="caretaker-error"/);
+});
+
+test("the form asks no address: it belongs to the letter", () =>
+{
+    expect(page()).not.toContain('id="address"');
 });
 
 test("a form with no line says so above the button", () =>
@@ -76,5 +92,5 @@ test("each line is one row, its name beside a short amount, the euro sign shown 
 {
     expect(page().match(/class="amount-row"/g)).toHaveLength(chargeKinds.length);
     expect(page().match(/<span aria-hidden="true">€<\/span>/g)).toHaveLength(chargeKinds.length);
-    expect(page()).toMatch(/<div class="question"><fieldset/);
+    expect(renderToStaticMarkup(<ChargesFormStep fields={{ ...blank, "amount-caretaker": "400" }} errors={{}} />)).toMatch(/<div class="question"><fieldset/);
 });
