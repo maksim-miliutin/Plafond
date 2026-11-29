@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { AddressStep } from "../components/AddressStep";
 import { DpeFindStep } from "../components/DpeFindStep";
 import { Home } from "../components/Home";
-import { homeMaps } from "./fixtures";
+import { homeSources } from "./home-sources";
 import { Mentions } from "../components/Mentions";
 import { software } from "../lib/software";
 
@@ -34,7 +34,7 @@ test("the notice says what leaves the device and where it goes, and that nothing
 
 test("the notice is one tap away from the first screen of the app and of each check", () =>
 {
-    expect(renderToStaticMarkup(<Home maps={homeMaps} />)).toMatch(/<a[^>]*href="mentions\/"[^>]*>Mentions légales<\/a>/);
+    expect(renderToStaticMarkup(<Home {...homeSources} />)).toMatch(/<a[^>]*href="mentions\/"[^>]*>Mentions légales<\/a>/);
     expect(renderToStaticMarkup(<AddressStep />)).toMatch(/<a[^>]*href="\.\.\/mentions\/"[^>]*>Mentions légales<\/a>/);
     expect(renderToStaticMarkup(<DpeFindStep />)).toMatch(/<a[^>]*href="\.\.\/mentions\/"[^>]*>Mentions légales<\/a>/);
     expect(page).toMatch(/<a[^>]*href="\.\.\/"[^>]*>Accueil<\/a>/);

@@ -139,15 +139,13 @@ export function CheckList({ base, rentReach }: { base: string; rentReach: string
     );
 }
 
-export function CheckLinks({ base, rentReach }: { base: string; rentReach: string })
-{
-    return (
-        <ul className="references">
-            <li>
-                <a href={base + rent.href}>{rent.question}</a>
-                <span className="reach">{rentReach}</span>
-            </li>
-            {everywhere.map((check) => <li key={check.href}><a href={base + check.href}>{check.question}</a></li>)}
-        </ul>
-    );
-}
+// The questions of the first screen, the rent first, then those a tenant meets most: each opens its check.
+const homeOrder = ["frais-agence/", "preavis/", "depot/", "charges/", "revision/", "dpe/"];
+
+export const homeQuestions: { href: string; question: string }[] = [
+    { href: rent.href, question: rent.question },
+    ...homeOrder.flatMap((href) => everywhere.filter((check) => check.href === href)).map(({ href, question }) => ({ href, question })),
+];
+
+// Asked only where the decree on reletting rents applies: in part 1 of the list.
+export const reletQuestion = { href: "relocation/", question: "La hausse de loyer à la relocation est-elle permise\u00A0?" };

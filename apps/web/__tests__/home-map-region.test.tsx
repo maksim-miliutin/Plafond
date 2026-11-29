@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, test } from "vitest";
 
@@ -24,6 +24,26 @@ const region: Drawing = {
 };
 const hosts: HTMLElement[] = [];
 const fetched: string[] = [];
+const picked: { code: string; name: string }[] = [];
+
+// The page keeps the home; here a plain state stands in for it.
+function Chooser()
+{
+    const [chosen, setChosen] = useState<{ code: string; name: string }>();
+
+    return (
+        <HomeMap
+            maps={homeMaps}
+            chosen={chosen}
+            onPick={(shape) =>
+            {
+                const place = { code: shape.code ?? "", name: shape.name };
+                picked.push(place);
+                setChosen(place);
+            }}
+        />
+    );
+}
 const realFetch = globalThis.fetch;
 
 afterEach(() =>
@@ -31,6 +51,7 @@ afterEach(() =>
     hosts.splice(0).forEach((host) => host.remove());
     globalThis.fetch = realFetch;
     fetched.length = 0;
+    picked.length = 0;
 });
 
 async function openRegion(answer: () => Promise<Response>): Promise<HTMLElement>
@@ -45,7 +66,7 @@ async function openRegion(answer: () => Promise<Response>): Promise<HTMLElement>
     hosts.push(host);
     await act(async () =>
     {
-        createRoot(host).render(<HomeMap maps={homeMaps} />);
+        createRoot(host).render(<Chooser />);
     });
     await act(async () =>
     {
@@ -64,7 +85,7 @@ async function touch(host: HTMLElement, name: string): Promise<void>
     });
 }
 
-test("the plan of the region is fetched only when its tab opens, and a touch tells the commune's department and checks", async () =>
+test("the plan of the region is fetched only when its tab opens, and a touch hands the commune to the page as the home", async () =>
 {
     const host = await openRegion(async () => new Response(JSON.stringify(region)));
 
@@ -73,12 +94,13 @@ test("the plan of the region is fetched only when its tab opens, and a touch tel
     expect(host.querySelector("path.shape.tinted title")?.textContent).toBe("Massy");
 
     await touch(host, "Massy");
-    expect(host.querySelector(".map-card")?.textContent).toContain("Essonne (91)");
-    expect(host.querySelector<HTMLAnchorElement>('.map-card a[href="preavis/?commune=91377"]')).not.toBeNull();
+    expect(picked).toEqual([{ code: "91377", name: "Massy" }]);
+    expect(host.querySelector("path.picked title")?.textContent).toBe("Massy");
+    expect(host.querySelector(".map-card")?.textContent).toBe("Massy : votre logement. Touchez une autre commune pour en changer.");
 
     await touch(host, "Barbizon");
-    expect(host.querySelector(".map-card")?.textContent).toContain("Hors zone tendue pour le préavis");
-    expect(host.querySelector('.map-card a[href^="relocation/"]')).toBeNull();
+    expect(host.querySelectorAll("path.picked")).toHaveLength(1);
+    expect(host.querySelector("path.picked title")?.textContent).toBe("Barbizon");
 });
 
 test("when the plan cannot load, the panel says so and leads to the search by name", async () =>
