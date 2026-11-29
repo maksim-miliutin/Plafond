@@ -89,3 +89,15 @@ test("with its zone known, each commune offers the notice and agency fee checks 
     expect(item("Saint-Denis")).toContain('href="../relocation/?commune=93066"');
     expect(item("Montreuil")).not.toContain("zone-tag");
 });
+
+// The whole Metropole listed with every link ran to 27 000 px on a phone: past a handful, the list shows the names only.
+test("past six communes the list gives their names only, in alphabetical order, each a button that searches for it", () =>
+{
+    const many: MetropoleCommune[] = Array.from({ length: 8 }, (_, index) => ({ code: `9400${index}`, name: `Commune ${7 - index}`, territory: null, former: [] }));
+    const listed = renderToStaticMarkup(<CommuneSearch communes={many} />);
+
+    expect(listed).toContain("8 communes");
+    expect(listed).not.toContain("<li><strong>");
+    expect(listed).toMatch(/<ul class="commune-index" aria-label="Communes de la Métropole">/);
+    expect(listed.match(/<li><button type="button">Commune \d<\/button><\/li>/g)?.map((item) => item.replace(/<[^>]+>/g, ""))).toEqual(["0", "1", "2", "3", "4", "5", "6", "7"].map((n) => `Commune ${n}`));
+});
