@@ -1422,46 +1422,10 @@ a:hover
     line-height: 1.5;
 }
 
-.map-card p
-{
-    margin: 0;
-}
-
-.map-card strong
-{
-    font: 700 24px var(--display);
-    line-height: 1.1;
-    color: var(--blue);
-}
-
-.map-links
-{
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 20px;
-}
-
-.map-check
-{
-    padding: 10px 16px;
-    background: var(--blue);
-    border-radius: 12px;
-    color: #FFFFFF;
-    font-weight: 700;
-    text-decoration: none;
-}
-
 .map-panel .credit
 {
     margin: 0;
     text-align: left;
-}
-
-.map-check:hover
-{
-    color: #FFFFFF;
-    background: var(--blue-dark);
 }
 
 @media (min-width: 960px)
@@ -1486,10 +1450,9 @@ a:hover
     .screen.home > .home-map
     {
         grid-column: 1;
-        grid-row: 1 / span 5;
+        grid-row: 1 / span 6;
     }
 
-    .screen.home > .findings,
     .screen.home > .grow,
     .screen.home > .fine
     {
@@ -1502,17 +1465,201 @@ a:hover
         line-height: 0.98;
     }
 
-    .screen.home .findings .references
-    {
-        columns: 2;
-        column-gap: 48px;
-    }
-
     body:has(.screen.home) .site-footer-inner
     {
         max-width: 1200px;
         padding-inline: 40px;
     }
+}
+
+/* The home said once: a white card while the tenant searches, the site's blue once it is chosen. */
+.logement
+{
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #FFFFFF;
+}
+
+.logement h2
+{
+    margin: 0;
+    font: 600 26px var(--display);
+}
+
+.logement p
+{
+    margin: 0;
+    line-height: 1.45;
+}
+
+.logement-found
+{
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.logement-found li + li
+{
+    border-top: 1px solid var(--line);
+}
+
+.logement-found button
+{
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 14px;
+    border: 0;
+    background: #FFFFFF;
+    color: var(--blue);
+    font: 700 16px var(--text);
+    text-align: left;
+    cursor: pointer;
+}
+
+.logement-found button:hover
+{
+    background: var(--sky-soft);
+}
+
+.logement .secondary
+{
+    border: 1.5px solid var(--blue);
+    background: #FFFFFF;
+    color: var(--blue);
+}
+
+.logement.chosen
+{
+    border-color: var(--blue);
+    background: var(--blue);
+    color: #FFFFFF;
+}
+
+.logement.chosen h2
+{
+    font: 400 15px var(--text);
+    color: var(--sky);
+}
+
+.logement-name
+{
+    font: 600 32px var(--display);
+    line-height: 1.05;
+}
+
+.logement-tags
+{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.logement-tags li
+{
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--sky);
+    color: var(--blue);
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.logement.chosen a,
+.logement-actions button
+{
+    color: #FFFFFF;
+}
+
+.logement-actions
+{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+}
+
+.logement-actions button
+{
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: 700 16px var(--text);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.logement.chosen .hint
+{
+    color: var(--sky);
+}
+
+/* The questions, each with what the home already answers. */
+.questions ul
+{
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #FFFFFF;
+    overflow: hidden;
+}
+
+.questions li + li
+{
+    border-top: 1px solid var(--line);
+}
+
+.questions a
+{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-height: 56px;
+    box-sizing: border-box;
+    padding: 14px 16px;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.questions a:hover
+{
+    background: var(--sky-soft);
+}
+
+.questions a:hover .answer
+{
+    background: #FFFFFF;
+}
+
+.questions strong
+{
+    font-size: 17px;
+    line-height: 1.3;
+}
+
+.answer
+{
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--sky-soft);
+    color: var(--blue);
+    font-weight: 700;
+    font-size: 14px;
 }
 
 .zone-tag
@@ -1525,23 +1672,6 @@ a:hover
     color: var(--blue);
     font-weight: 700;
     font-size: 13px;
-}
-
-.map-actions
-{
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 18px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.map-actions a:not(.map-check)
-{
-    display: inline-block;
-    padding: 10px 0;
 }
 
 .commune-actions
@@ -1592,76 +1722,6 @@ a:hover
     color: var(--muted);
 }
 
-.region-ask
-{
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    min-width: 0;
-    gap: 12px;
-    padding: 18px;
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    background: #FFFFFF;
-}
-
-.region-ask h2
-{
-    margin: 0;
-    font-size: 20px;
-}
-
-.region-ask p
-{
-    margin: 0;
-}
-
-.region-row
-{
-    display: flex;
-    gap: 8px;
-    margin-top: 6px;
-}
-
-.region-row .field
-{
-    flex: 1;
-    min-width: 0;
-}
-
-.region-row .primary
-{
-    height: 52px;
-    margin-top: 0;
-    padding: 0 18px;
-}
-
-.department-links
-{
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.department-links a
-{
-    display: grid;
-    gap: 2px;
-    min-height: 44px;
-    padding: 8px 12px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    text-decoration: none;
-}
-
-.department-links span
-{
-    color: var(--muted);
-    font-size: 14px;
-}
-
 .commune-index
 {
     columns: 2 140px;
@@ -1695,12 +1755,6 @@ a:hover
     border-radius: 12px;
     color: var(--muted);
     text-align: center;
-}
-
-.map-card .department
-{
-    display: block;
-    margin: 2px 0 0;
 }
 
 .map-zoom

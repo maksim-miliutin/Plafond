@@ -1,13 +1,23 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test("from the home, a tenant of Versailles finds the commune with its department and opens the notice form for it", async ({ page }) =>
+test("on the home, a tenant of Versailles says the commune once and the notice question opens with it", async ({ page }) =>
 {
     await page.goto("/");
-    await page.getByLabel("Votre commune en Île-de-France").fill("versailles");
-    await page.getByRole("button", { name: "Chercher" }).click();
-    await expect.poll(() => new URL(page.url()).pathname).toBe("/ile-de-france/");
-    await expect(page.getByLabel("Votre commune", { exact: true })).toHaveValue("versailles");
+    await page.getByLabel("Votre commune", { exact: true }).fill("versailles");
+    await page.getByRole("button", { name: "Versailles (78)" }).click();
+    const home = page.getByRole("region", { name: "Votre logement" });
+    await expect(home.locator(".logement-name")).toHaveText("Versailles");
+    await expect(home.locator(".logement-tags li")).toHaveText(["Zone très tendue"]);
+    await page.getByRole("region", { name: "Les sept vérifications" }).getByRole("link", { name: /^Combien de temps dure mon préavis/ }).click();
+    await expect.poll(() => new URL(page.url()).search).toBe("?commune=78646");
+});
+
+test("the page of the region finds Versailles with its department and opens the notice form for it", async ({ page }) =>
+{
+    await page.goto("/");
+    await page.getByRole("link", { name: "les communes d'Île-de-France" }).click();
+    await page.getByLabel("Votre commune", { exact: true }).fill("versailles");
     const card = page.locator(".region-results > li").filter({ hasText: "Versailles" });
     await expect(card).toHaveCount(1);
     await expect(card).toContainText("Yvelines (78)");
@@ -47,10 +57,10 @@ test("at 320 pixels the page fits, reads well for a screen reader and works from
     expect(scan.violations.map((violation) => violation.id)).toEqual([]);
 });
 
-test("a department chosen on the home lists its communes, and the tenant picks theirs", async ({ page }) =>
+test("a department chosen on the page of the region lists its communes, and the tenant picks theirs", async ({ page }) =>
 {
-    await page.goto("/");
-    await page.getByRole("link", { name: /^Essonne \(91\)/ }).click();
+    await page.goto("/ile-de-france/");
+    await page.getByLabel("Département").selectOption("91");
     await expect(page.locator(".commune-index li")).toHaveCount(194);
 
     await page.locator(".commune-index").getByRole("button", { name: "Massy", exact: true }).click();

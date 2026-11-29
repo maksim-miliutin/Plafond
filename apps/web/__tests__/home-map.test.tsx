@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { HomeMap, zoneSentences } from "../components/HomeMap";
 import { homeMaps } from "./fixtures";
 
-const page = renderToStaticMarkup(<HomeMap maps={homeMaps} />).replaceAll("&#x27;", "'");
+const page = renderToStaticMarkup(<HomeMap maps={homeMaps} onPick={() => undefined} />).replaceAll("&#x27;", "'");
 
 test("the map opens on the Grand Paris, and a tab switches it to Lyon", () =>
 {
@@ -23,9 +23,9 @@ test("the plan says in words what it shows, and names each shape where the point
     expect(page).toContain('class="shape est-ensemble"');
 });
 
-test("before a touch, the card says what a touch tells, and the key names what each colour means", () =>
+test("before a touch, the card says a touch chooses the home, and the key names what each colour means", () =>
 {
-    expect(page).toContain("Touchez votre arrondissement ou votre commune sur le plan pour savoir ce que Plafond y vérifie.");
+    expect(page).toContain("Touchez votre arrondissement ou votre commune sur le plan pour en faire votre logement.");
     expect([...page.matchAll(/<li class="[^"]+">([^<]+)<\/li>/g)].map(([, text]) => text)).toEqual([
         "Paris, loyer encadré",
         "Est Ensemble, loyer encadré",

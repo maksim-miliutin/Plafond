@@ -1,4 +1,4 @@
-// What a tenant can check from a commune, the same on the map and in both searches: the notice and agency fee forms open
+// What a tenant can check from a commune, the same in both searches: the notice and agency fee forms open
 // with its zone filled in, the reletting check with the commune chosen, and the rent cap check where a decree caps the rent.
 export interface CommuneAction
 {

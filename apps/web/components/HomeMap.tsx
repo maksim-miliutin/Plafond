@@ -4,11 +4,9 @@ import { useRef, useState, type MouseEvent } from "react";
 
 import type { FeeZone } from "@plafond/domain";
 
-import { CommuneChecks } from "./CommuneChecks";
 import type { Drawing, Label, Shape } from "../lib/home-map";
 import { regionMapFile } from "../lib/load";
 import { framing, fullView, isFull, panned, zoomed, type View } from "../lib/map-view";
-import { departmentNames } from "../lib/region";
 
 export type MapName = "grand-paris" | "lyon";
 type TabName = MapName | "ile-de-france";
@@ -17,17 +15,17 @@ const tabs: Record<TabName, { title: string; label: string; hint: string }> = {
     "grand-paris": {
         title: "Grand Paris",
         label: "Plan du Grand Paris : Paris par arrondissement, Est Ensemble, Plaine Commune et les autres communes de la Métropole",
-        hint: "Touchez votre arrondissement ou votre commune sur le plan pour savoir ce que Plafond y vérifie.",
+        hint: "Touchez votre arrondissement ou votre commune sur le plan pour en faire votre logement.",
     },
     lyon: {
         title: "Lyon",
         label: "Plan de Lyon par arrondissement, de Villeurbanne et des communes voisines",
-        hint: "Touchez votre arrondissement, Villeurbanne ou votre commune sur le plan pour savoir ce que Plafond y vérifie.",
+        hint: "Touchez votre arrondissement, Villeurbanne ou votre commune sur le plan pour en faire votre logement.",
     },
     "ile-de-france": {
         title: "Île-de-France",
         label: "Plan des 1 266 communes d'Île-de-France, par département",
-        hint: "Touchez votre commune sur le plan : les 1 266 communes de la région y sont. Agrandissez avec le bouton Grand Paris ou +, puis faites glisser le plan.",
+        hint: "Touchez votre commune sur le plan pour en faire votre logement : les 1 266 communes de la région y sont. Agrandissez avec le bouton Grand Paris ou +, puis faites glisser le plan.",
     },
 };
 
@@ -52,28 +50,20 @@ const legends: Record<TabName, { group: Shape["group"] | "tinted"; text: string 
     ],
 };
 
-const cappedText: Record<Exclude<Shape["group"], "plain">, string> = {
-    paris: "Le loyer est encadré dans tout Paris. Plafond vérifie s'il dépasse le plafond légal de votre quartier.",
-    "est-ensemble": "Le loyer est encadré dans les communes d'Est Ensemble. Plafond vérifie s'il dépasse le plafond légal de votre secteur.",
-    "plaine-commune": "Le loyer est encadré dans les communes de Plaine Commune. Plafond vérifie s'il dépasse le plafond légal de votre secteur.",
-    lyon: "Le loyer est encadré à Lyon et à Villeurbanne. Plafond vérifie s'il dépasse le plafond légal de votre zone.",
-    villeurbanne: "Le loyer est encadré à Lyon et à Villeurbanne. Plafond vérifie s'il dépasse le plafond légal de votre zone.",
-};
-
-const pageOf: Record<Exclude<Shape["group"], "plain">, (name: string) => string> = {
-    paris: (name) => `Les loyers de référence de ${name}`,
-    "est-ensemble": () => "La page d'Est Ensemble",
-    "plaine-commune": () => "La page de Plaine Commune",
-    lyon: (name) => `Les loyers de référence de ${name}`,
-    villeurbanne: () => "Les loyers de référence de Villeurbanne",
-};
-
 // What a tenant meets there without reference rents: the notice of an empty dwelling and the cap on agency fees.
 export const zoneSentences: Record<FeeZone, string> = {
     "very-tense": "Zone très tendue : le préavis d'un logement vide est d'un mois, et les frais d'agence suivent le plafond le plus élevé.",
     tense: "Zone tendue : le préavis d'un logement vide est d'un mois, et les frais d'agence suivent le plafond de la zone tendue.",
     other: "Hors zone tendue : le préavis d'un logement vide est de trois mois, et les frais d'agence suivent le plafond le plus bas.",
 };
+
+// A commune as the home keeps it: names tell the arrondissements of Paris and Lyon apart, codes the communes of the region
+// that share a name.
+interface Place
+{
+    code: string;
+    name: string;
+}
 
 // What a drag reads of a pointer event.
 interface Pointer
@@ -97,13 +87,15 @@ export function zoneSentenceOf(zone: FeeZone, tense: boolean): string
     return `Hors zone tendue pour le préavis : trois mois pour un logement vide, sauf autre motif. Les frais d'agence suivent le plafond de la zone ${zone === "very-tense" ? "très tendue" : "tendue"}.`;
 }
 
-export function HomeMap({ maps }: { maps: Record<MapName, Drawing> })
+// The map is one of two ways to say where the home is, the search the other: a touch hands the shape to the page, which
+// keeps it as the tenant's home and marks it on every plan that holds it.
+export function HomeMap({ maps, chosen, onPick }: { maps: Record<MapName, Drawing>; chosen?: Place; onPick: (shape: Shape) => void })
 {
     const [shown, setShown] = useState<TabName>("grand-paris");
-    const [picked, setPicked] = useState<number | null>(null);
     const [region, setRegion] = useState<Region>(null);
     const drawing = shown === "ile-de-france" ? (typeof region === "object" && region !== null ? region : undefined) : maps[shown];
-    const shape = picked === null || drawing === undefined ? undefined : drawing.shapes[picked];
+    const isChosen = (one: Shape) => chosen !== undefined && one.code === chosen.code && one.name === chosen.name;
+    const shownHome = drawing?.shapes.some(isChosen) === true ? chosen : undefined;
     // Only the plan of the region zooms: its small communes around Paris need it, the two city plans do not.
     const [view, setView] = useState<View | null>(null);
     const full = drawing === undefined ? null : fullView(drawing);
@@ -151,7 +143,6 @@ export function HomeMap({ maps }: { maps: Record<MapName, Drawing> })
     function show(name: TabName)
     {
         setShown(name);
-        setPicked(null);
         setView(null);
         if (name === "ile-de-france" && (region === null || region === "failed"))
         {
@@ -171,9 +162,10 @@ export function HomeMap({ maps }: { maps: Record<MapName, Drawing> })
         }
 
         const target = (event.target as Element).closest("[data-shape]");
-        if (target !== null)
+        const shape = target === null || drawing === undefined ? undefined : drawing.shapes[Number(target.getAttribute("data-shape"))];
+        if (shape !== undefined)
         {
-            setPicked(Number(target.getAttribute("data-shape")));
+            onPick(shape);
         }
     }
 
@@ -228,7 +220,7 @@ export function HomeMap({ maps }: { maps: Record<MapName, Drawing> })
                         </pattern>
                     </defs>
                     {drawing.shapes.map((one, index) => (
-                        <path key={index} d={one.d} data-shape={index} className={`shape ${one.group}${one.tinted === true ? " tinted" : ""}${index === picked ? " picked" : ""}`}>
+                        <path key={index} d={one.d} data-shape={index} className={`shape ${one.group}${one.tinted === true ? " tinted" : ""}${isChosen(one) ? " picked" : ""}`}>
                             <title>{one.name}</title>
                         </path>
                     ))}
@@ -247,37 +239,13 @@ export function HomeMap({ maps }: { maps: Record<MapName, Drawing> })
                 <ul className="map-key" aria-label="Légende">
                     {legends[shown].map((item) => <li key={item.group} className={item.group}>{item.text}</li>)}
                 </ul>
-                <div className="map-card" aria-live="polite">
-                    {shape === undefined ? <p>{tabs[shown].hint}</p> : <Card shape={shape} />}
-                </div>
+                <p className="map-card" aria-live="polite">{shownHome === undefined ? tabs[shown].hint : `${shownHome.name} : votre logement. Touchez une autre commune pour en changer.`}</p>
                 <p className="credit">
                     Contours des communes&nbsp;: <a href="https://www.data.gouv.fr/datasets/contours-administratifs">data.gouv.fr</a> (ODbL).
                     Zones&nbsp;: <a href="https://www.data.gouv.fr/datasets/liste-des-communes-selon-le-zonage-abc/">ministère du Logement</a> (Licence Ouverte).
                 </p>
             </div>
         </div>
-    );
-}
-
-function Card({ shape }: { shape: Shape })
-{
-    const capped = shape.group !== "plain";
-
-    return (
-        <>
-            <strong>{shape.name}</strong>
-            {shape.department !== undefined && <span className="department">{departmentNames[shape.department]} ({shape.department})</span>}
-            <p>{shape.group === "plain" ? "Pas de loyer de référence dans cette commune. Les six autres vérifications s'appliquent." : cappedText[shape.group]}</p>
-            {shape.zone !== undefined && <p>{zoneSentenceOf(shape.zone, shape.tense ?? true)}</p>}
-            {shape.code !== undefined
-                ? <CommuneChecks code={shape.code} reach={{ capped, tense: shape.tense ?? false }} base="" className="map-actions" lead tag={false} />
-                : capped && <ul className="map-actions"><li><a href="loyer/" className="map-check">Vérifier le plafond du loyer</a></li></ul>}
-            <p className="map-links">
-                {shape.group === "plain"
-                    ? <a href="ailleurs/">Les six vérifications</a>
-                    : <a href={shape.page}>{pageOf[shape.group](shape.name)}</a>}
-            </p>
-        </>
     );
 }
 
