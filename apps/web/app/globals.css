@@ -85,6 +85,12 @@ a:hover
     line-height: 1.02;
 }
 
+/* A check's title is its whole question: at the home's size it ran to four lines on a phone and pushed the form down. */
+.screen:not(.home) .title
+{
+    font-size: 40px;
+}
+
 .lead
 {
     margin: 0;
@@ -490,8 +496,10 @@ a:hover
     gap: 8px;
 }
 
+/* An option grows with its row: two short answers share a line evenly instead of leaving a ragged edge. */
 .option
 {
+    flex: 1 1 auto;
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -1497,7 +1505,8 @@ a:hover
 
     /* A field and its button keep a hand's width: an address field across the whole page reads as a search bar. */
     .screen:not(.home) .field,
-    .screen:not(.home) .primary
+    .screen:not(.home) .primary,
+    .screen:not(.home) .options
     {
         max-width: 520px;
     }
