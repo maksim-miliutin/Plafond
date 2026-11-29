@@ -71,6 +71,7 @@ test("a commune found by name offers the notice check with its zone filled in, P
 
     await page.getByLabel("Votre commune").fill("Vincennes");
     await page.getByRole("listitem").filter({ hasText: "Vincennes" }).getByRole("link", { name: "Vérifier mon préavis" }).click();
+    await page.locator('input[name="furnished"][value="no"]').check();
     await page.getByLabel("Date de signature ou du dernier renouvellement du bail").fill("2026-01-15");
     await expect(page.locator('input[name="tense"][value="yes"]')).toBeChecked();
 
