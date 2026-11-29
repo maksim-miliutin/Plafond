@@ -1,5 +1,5 @@
-import { centsFrom, freezeFrom, isDay, relocation } from "@plafond/domain";
-import type { Basis, IndexRow, Label, Relocation, RelocationCheck, RelocationPeriod, Vacancy } from "@plafond/domain";
+import { centsFrom, freezeFrom, isDay, relocation, relocationLetter } from "@plafond/domain";
+import type { Basis, Day, IndexRow, Label, Letter, Relocation, RelocationCheck, RelocationPeriod, Vacancy } from "@plafond/domain";
 import type { ZoneLists } from "@plafond/import";
 
 import { tenseOn } from "./commune-zone";
@@ -30,15 +30,20 @@ interface Reckoned
     firstAssumed: boolean;
     basisAssumed: boolean;
     check: RelocationCheck;
+    writable: boolean;  // whether the rent is over a limit the check worked out, so a letter can claim it
 }
 
 export type RelocationStep =
     | { at: "form"; fields: RelocationFields; errors: RelocationErrors }
     | ({ at: "result" } & Reckoned)
+    | ({ at: "address" } & Reckoned & { address: string; addressError?: string })
+    | ({ at: "letter" } & Reckoned & { address: string; letter: Letter })
     | { at: "help"; from: Extract<RelocationStep, { at: "result" }> };
 
 export type RelocationEvent =
     | { type: "answered"; fields: RelocationFields }
+    | { type: "wrote"; address?: string }  // the address kept on the device, if any, to start from
+    | { type: "addressed"; address: string }
     | { type: "helped" }
     | { type: "back" };
 
@@ -49,6 +54,7 @@ export interface RelocationWorld
     capped: readonly string[];  // the codes of the communes whose rents a decree caps
     periods: readonly RelocationPeriod[];
     index: readonly IndexRow[];
+    on: Day;  // the day the letter is dated
 }
 
 export const relocationQuestions: Record<keyof RelocationFields, string> = {
@@ -61,6 +67,10 @@ export const relocationQuestions: Record<keyof RelocationFields, string> = {
     lastRent: "Indiquez le dernier loyer hors charges en euros, ou laissez la case vide.",
     revised: "Indiquez si ce loyer a été révisé dans l'année, ou que vous ne le savez pas.",
     basis: "Indiquez ce qui justifie la hausse selon le bail, ou que vous ne le savez pas.",
+};
+
+export const relocationLater = {
+    address: "Indiquez l'adresse du logement : elle figure en tête de la lettre.",
 };
 
 const answers: Record<"first" | "dpe" | "vacancy" | "revised" | "basis", readonly string[]> = {
@@ -144,17 +154,51 @@ export function nextRelocation(step: RelocationStep, event: RelocationEvent, wor
         case "answered":
             return step.at === "form" ? answered(event.fields, world) : step;
 
+        case "wrote":
+            return step.at === "result" && step.writable ? { ...reckoned(step), at: "address", address: event.address ?? "" } : step;
+
+        case "addressed":
+            return step.at === "address" ? addressed(step, event.address, world.on) : step;
+
         case "helped":
             return step.at === "result" ? { at: "help", from: step } : step;
 
         case "back":
-            if (step.at === "result")
+            switch (step.at)
             {
-                return { at: "form", fields: step.fields, errors: {} };
-            }
+                case "form":
+                    return step;
 
-            return step.at === "help" ? step.from : step;
+                case "result":
+                    return { at: "form", fields: step.fields, errors: {} };
+
+                case "address":
+                    return { ...reckoned(step), at: "result" };
+
+                case "letter":
+                    return { ...reckoned(step), at: "address", address: step.address };
+
+                case "help":
+                    return step.from;
+            }
     }
+}
+
+function addressed(step: Extract<RelocationStep, { at: "address" }>, address: string, on: Day): RelocationStep
+{
+    const typed = address.trim();
+    const letter = typed === "" ? null : relocationLetter({ lease: step.lease, check: step.check, commune: step.commune.name, address: typed, on });
+
+    return letter === null || letter.kind !== "letter"
+        ? { ...reckoned(step), at: "address", address, addressError: relocationLater.address }
+        : { ...reckoned(step), at: "letter", address: typed, letter };
+}
+
+function reckoned(step: Reckoned): Reckoned
+{
+    const { fields, commune, capped, lease, firstAssumed, basisAssumed, check, writable } = step;
+
+    return { fields, commune, capped, lease, firstAssumed, basisAssumed, check, writable };
 }
 
 // The commune as the tenant typed or picked it: its name with its department as the list shows it, its code, or a name
@@ -208,6 +252,8 @@ function answered(fields: RelocationFields, world: RelocationWorld): RelocationS
         proposed,
     };
 
+    const check = relocation(lease, world.periods, world.index);
+
     return {
         at: "result",
         fields,
@@ -216,6 +262,8 @@ function answered(fields: RelocationFields, world: RelocationWorld): RelocationS
         lease,
         firstAssumed: fields.first === "unknown",
         basisAssumed: needed.includes("basis") && fields.basis === "unknown",
-        check: relocation(lease, world.periods, world.index),
+        check,
+        // Whether there is anything to claim is the letter's own rule, read with no address yet.
+        writable: relocationLetter({ lease, check, commune: commune.name, address: "", on: world.on }).kind === "letter",
     };
 }

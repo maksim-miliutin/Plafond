@@ -19,6 +19,7 @@ const world: RelocationWorld = {
     capped: ["75056", "93048"],
     periods: relocationRulesOf(JSON.parse(rules)),
     index: indexOf(JSON.parse(irl)).rows,
+    on: "2026-11-29",
 };
 
 const vincennes: RelocationFields = { commune: "94080", signedOn: "2026-09-01", proposed: "1080", first: "no", dpe: "D", vacancy: "within", lastRent: "1000", revised: "yes", basis: "none" };
@@ -38,7 +39,7 @@ function result(fields: Partial<RelocationFields>): string
         throw new Error(`no result: ${JSON.stringify(step)}`);
     }
 
-    return clean(renderToStaticMarkup(<RelocationResultStep communeName={step.commune.name} capped={step.capped} lease={step.lease} firstAssumed={step.firstAssumed} basisAssumed={step.basisAssumed} check={step.check} />));
+    return clean(renderToStaticMarkup(<RelocationResultStep communeName={step.commune.name} capped={step.capped} lease={step.lease} firstAssumed={step.firstAssumed} basisAssumed={step.basisAssumed} check={step.check} writable={step.writable} />));
 }
 
 test("opened from a commune, the form has it written; opened bare, it suggests the communes in order", () =>
@@ -90,6 +91,15 @@ test("Vincennes: the result names 80 € too much, the most allowed, the rule an
     expect(page).toContain("article 3 du décret");
     expect(page).toContain('href="https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000054451221"');
     expect(page).not.toContain("../loyer/");
+});
+
+test("a rent over the limit offers the letter to the landlord and says the commission comes before any judge", () =>
+{
+    expect(result({})).toMatch(/<button[^>]*class="primary"[^>]*>Préparer la lettre au propriétaire<\/button>/);
+    expect(result({})).toContain("saisissez d'abord la commission départementale de conciliation");
+    expect(result({ dpe: "G", vacancy: "beyond" })).toContain("Préparer la lettre au propriétaire");
+    expect(result({ proposed: "1000" })).not.toContain("Préparer la lettre");
+    expect(result({ commune: "77022" })).not.toContain("Préparer la lettre");
 });
 
 test("within the limit the result says nothing too much was found, and in Montreuil it leads to the rent cap too", () =>

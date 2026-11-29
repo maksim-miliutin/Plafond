@@ -16,6 +16,7 @@ const world: RelocationWorld = {
     capped: ["75056", "93048"],
     periods: relocationRulesOf(JSON.parse(rules)),
     index: indexOf(JSON.parse(irl)).rows,
+    on: "2026-11-29",
 };
 
 // The acceptance case: a D dwelling in Vincennes relet after two months, its last rent of 1 000 € revised in the year before.
@@ -38,6 +39,43 @@ test("Vincennes: 1 080 € asked over a last rent of 1 000 € revised in the ye
     const step = answer({});
 
     expect(step).toMatchObject({ at: "result", capped: false, check: { kind: "kept", allowed: 100000, excess: 8000 } });
+});
+
+const address = "12 Rue de Fontenay 94300 Vincennes";
+
+test("a rent over the limit offers the letter, which asks for the address first, starting from the one kept on the device", () =>
+{
+    const result = answer({});
+    const asking = nextRelocation(result, { type: "wrote", address }, world);
+
+    expect(result).toMatchObject({ at: "result", writable: true });
+    expect(asking).toMatchObject({ at: "address", address });
+    expect(nextRelocation(result, { type: "wrote" }, world)).toMatchObject({ at: "address", address: "" });
+    expect(nextRelocation(asking, { type: "addressed", address: " " }, world)).toMatchObject({ at: "address", addressError: expect.any(String) });
+    expect(nextRelocation(asking, { type: "addressed", address }, world)).toMatchObject({
+        at: "letter",
+        address,
+        letter: { demands: [{ ground: "relocation" }], dated: "Vincennes, le 29 novembre 2026" },
+    });
+});
+
+test("a rent within the limit, or a case outside the decree, offers no letter, and asking for one changes nothing", () =>
+{
+    for (const step of [answer({ proposed: "1000" }), answer({ commune: "77022" }), answer({ first: "yes" })])
+    {
+        expect(step).toMatchObject({ at: "result", writable: false });
+        expect(nextRelocation(step, { type: "wrote", address }, world)).toBe(step);
+    }
+});
+
+test("back from the letter returns to the address, then to the result", () =>
+{
+    const result = answer({});
+    const asking = nextRelocation(result, { type: "wrote", address }, world);
+    const letter = nextRelocation(asking, { type: "addressed", address }, world);
+
+    expect(nextRelocation(letter, { type: "back" }, world)).toMatchObject({ at: "address", address });
+    expect(nextRelocation(asking, { type: "back" }, world)).toMatchObject({ at: "result", writable: true });
 });
 
 test("in Paris and Montreuil the result also leads to the rent cap, elsewhere it does not", () =>
