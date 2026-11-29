@@ -1,10 +1,12 @@
 import { licencesFile, software } from "../lib/software";
+import { Brand } from "./Brand";
 
 export function Mentions()
 {
     return (
         <main className="screen">
             <a className="back" href="../">Accueil</a>
+            <Brand />
             <h1 className="title">Mentions légales et données</h1>
             <section className="findings">
                 <h2>Éditeur</h2>
