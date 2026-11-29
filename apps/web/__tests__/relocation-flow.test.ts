@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 
 import { indexOf, relocationRulesOf, zoneListsOf } from "@plafond/import";
 
-import { asked, nextRelocation, relocationStart, type RelocationFields, type RelocationWorld } from "../lib/relocation-flow";
+import { asked, communeNamed, nextRelocation, reachOf, relocationStart, type RelocationFields, type RelocationWorld } from "../lib/relocation-flow";
 
 import sources from "../../../db/seed/zone-lists.json?raw";
 import rules from "../../../db/seed/relocation-rules.json?raw";
@@ -46,13 +46,48 @@ test("in Paris and Montreuil the result also leads to the rent cap, elsewhere it
     expect(answer({ commune: "93048" })).toMatchObject({ at: "result", capped: true });
 });
 
-test("the form asks only what the case needs: nothing of the last rent for a first letting, no vacancy for an F or G dwelling", () =>
+// The commune and the date decide whether the decree reaches the lease at all; the form follows from there.
+test("the decree reaches a lease once both its commune and its date are read: Vincennes yes, Barbizon no, too late unknown to Plafond", () =>
 {
-    expect(asked({ ...vincennes, first: "yes" })).toEqual(["commune", "signedOn", "proposed", "first"]);
-    expect(asked({ ...vincennes, dpe: "G" })).toEqual(["commune", "signedOn", "proposed", "first", "dpe", "lastRent"]);
-    expect(asked(vincennes)).toEqual(["commune", "signedOn", "proposed", "first", "dpe", "vacancy", "lastRent", "revised", "basis"]);
+    const reach = (commune: string, signedOn: string) => reachOf(communeNamed(commune, world.communes), signedOn, world);
 
-    expect(answer({ first: "yes", dpe: "", vacancy: "", lastRent: "", revised: "", basis: "" })).toMatchObject({ at: "result", check: { kind: "first-letting" } });
+    expect(reach("94080", "2026-09-01")).toBe("applies");
+    expect(reach("77022", "2026-09-01")).toBe("untense");
+    expect(reach("94080", "2027-08-01")).toBe("no-rules");
+    expect(reach("94080", "")).toBe("unknown");
+    expect(reach("", "2026-09-01")).toBe("unknown");
+    expect(reach("Blandy", "2026-09-01")).toBe("unknown");
+});
+
+test("the form asks only what the case needs, in the order the decree reads the case", () =>
+{
+    expect(asked(vincennes, "unknown")).toEqual(["commune", "signedOn"]);
+    expect(asked({ ...vincennes, first: "yes" }, "applies")).toEqual(["commune", "signedOn", "first"]);
+    expect(asked(vincennes, "untense")).toEqual(["commune", "signedOn", "first", "dpe"]);
+    expect(asked(vincennes, "no-rules")).toEqual(["commune", "signedOn", "first", "dpe"]);
+    expect(asked({ ...vincennes, dpe: "G" }, "untense")).toEqual(["commune", "signedOn", "first", "dpe", "lastRent", "proposed"]);
+    expect(asked({ ...vincennes, dpe: "G" }, "applies")).toEqual(["commune", "signedOn", "first", "dpe", "lastRent", "proposed"]);
+    expect(asked(vincennes, "applies")).toEqual(["commune", "signedOn", "first", "dpe", "vacancy", "basis", "lastRent", "revised", "proposed"]);
+});
+
+// Each of these answers settles the result on its own: what would follow could not change it.
+test("an answer that settles the case ends the questions there", () =>
+{
+    expect(asked({ ...vincennes, dpe: "unknown" }, "applies")).toEqual(["commune", "signedOn", "first", "dpe"]);
+    expect(asked({ ...vincennes, vacancy: "beyond" }, "applies")).toEqual(["commune", "signedOn", "first", "dpe", "vacancy"]);
+    expect(asked({ ...vincennes, vacancy: "unknown" }, "applies")).toEqual(["commune", "signedOn", "first", "dpe", "vacancy"]);
+    expect(asked({ ...vincennes, basis: "works" }, "applies")).toEqual(["commune", "signedOn", "first", "dpe", "vacancy", "basis"]);
+    expect(asked({ ...vincennes, revised: "unknown" }, "applies")).toEqual(["commune", "signedOn", "first", "dpe", "vacancy", "basis", "lastRent", "revised"]);
+    // An F or G dwelling let before the freeze is read like any other.
+    expect(asked({ ...vincennes, dpe: "G", signedOn: "2022-08-23" }, "untense")).toEqual(["commune", "signedOn", "first", "dpe"]);
+});
+
+test("outside the tense zone four answers give the result, with no rent asked", () =>
+{
+    const barbizon = { commune: "77022", signedOn: "2026-09-01", first: "no", dpe: "D" };
+
+    expect(answer({ ...barbizon, proposed: "", vacancy: "", lastRent: "", revised: "", basis: "" })).toMatchObject({ at: "result", check: { kind: "untense" } });
+    expect(answer({ first: "yes", dpe: "", vacancy: "", lastRent: "", revised: "", basis: "", proposed: "" })).toMatchObject({ at: "result", check: { kind: "first-letting" } });
     expect(answer({ dpe: "G", vacancy: "", revised: "", basis: "" })).toMatchObject({ at: "result", check: { kind: "frozen", allowed: 100000 } });
 });
 
@@ -73,10 +108,12 @@ test("a first letting or a reason the tenant does not know is taken as the usual
 
 test("a commune outside the list, a missing answer or an amount that cannot be read stays on the form with the question", () =>
 {
-    const step = answer({ commune: "12345", signedOn: "", proposed: "beaucoup", lastRent: "mille", dpe: "" });
+    const unknown = answer({ commune: "12345", signedOn: "" });
+    const unread = answer({ proposed: "beaucoup", lastRent: "mille" });
 
-    expect(step.at).toBe("form");
-    expect(step.at === "form" && Object.keys(step.errors).sort()).toEqual(["commune", "dpe", "lastRent", "proposed", "signedOn"]);
+    expect(unknown.at === "form" && Object.keys(unknown.errors).sort()).toEqual(["commune", "signedOn"]);
+    expect(unread.at === "form" && Object.keys(unread.errors).sort()).toEqual(["lastRent", "proposed"]);
+    expect(answer({ dpe: "" })).toMatchObject({ at: "form", errors: { dpe: expect.any(String) } });
 });
 
 test("a lease signed on 31 July 2027 is within the rules, one signed the next day is not", () =>

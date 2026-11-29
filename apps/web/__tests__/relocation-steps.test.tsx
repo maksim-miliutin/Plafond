@@ -27,7 +27,7 @@ const clean = (html: string) => html.replaceAll("&#x27;", "'").replaceAll(" ", 
 
 function form(fields: Partial<RelocationFields> = {}): string
 {
-    return clean(renderToStaticMarkup(<RelocationFormStep fields={{ ...relocationStart.fields, ...fields }} errors={{}} communes={world.communes} />));
+    return clean(renderToStaticMarkup(<RelocationFormStep fields={{ ...relocationStart.fields, ...fields }} errors={{}} world={world} />));
 }
 
 function result(fields: Partial<RelocationFields>): string
@@ -50,12 +50,35 @@ test("opened from a commune, the form has it written; opened bare, it suggests t
     expect([...form().matchAll(/<option value="([^"]+)"/g)].map((found) => found[1])).toEqual(["Athis-Mons (91)", "Barbizon (77)", "Montreuil (93)", "Paris (75)", "Vincennes (94)"]);
 });
 
-test("the form asks only what the case needs", () =>
+const signed = { commune: "Vincennes (94)", signedOn: "2026-09-01" };
+
+test("until the commune and the date are given, the form asks only them and says why", () =>
 {
-    expect(form({ first: "yes" })).not.toContain('name="dpe"');
-    expect(form({ first: "no", dpe: "G" })).toContain('name="lastRent"');
-    expect(form({ first: "no", dpe: "G" })).not.toContain('name="vacancy"');
-    expect(form({ first: "no", dpe: "D" })).toContain('name="basis"');
+    expect(form()).not.toContain('name="first"');
+    expect(form()).toContain("Les autres questions dépendent de la commune et de la date du bail.");
+    expect(form({ commune: "Vincennes (94)" })).not.toContain('name="first"');
+});
+
+test("once they are, the form says whether the decree reaches the lease there", () =>
+{
+    expect(form(signed)).toContain("À cette date, Vincennes est dans la zone tendue que vise le décret : la hausse du loyer à la relocation y est limitée.");
+    expect(form({ ...signed, commune: "Barbizon (77)" })).toContain("À cette date, Barbizon n'est pas dans la zone tendue que vise le décret");
+    expect(form({ ...signed, signedOn: "2027-08-01" })).toContain("Plafond ne connaît pas la règle de la relocation pour un bail signé à cette date.");
+    expect(form(signed)).not.toContain("Les autres questions dépendent");
+});
+
+test("the form asks only what the case needs, the lease's rent last, beside the rent before it", () =>
+{
+    expect(form({ ...signed, first: "yes" })).not.toContain('name="dpe"');
+    expect(form({ ...signed, first: "no", dpe: "G" })).toContain('name="lastRent"');
+    expect(form({ ...signed, first: "no", dpe: "G" })).toContain('name="proposed"');
+    expect(form({ ...signed, first: "no", dpe: "G" })).not.toContain('name="vacancy"');
+    expect(form({ ...signed, first: "no", dpe: "D" })).toContain('name="basis"');
+    expect(form({ ...signed, commune: "Barbizon (77)", first: "no", dpe: "D" })).not.toContain('name="proposed"');
+
+    const full = form({ ...signed, first: "no", dpe: "D" });
+    expect(full.indexOf('name="revised"')).toBeLessThan(full.indexOf('name="proposed"'));
+    expect(full.indexOf('name="basis"')).toBeLessThan(full.indexOf('name="lastRent"'));
 });
 
 test("Vincennes: the result names 80 € too much, the most allowed, the rule and the decree it comes from", () =>
