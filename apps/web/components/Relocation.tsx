@@ -43,7 +43,8 @@ export function Relocation({ rules }: { rules: Omit<RelocationWorld, "communes">
     switch (step.at)
     {
         case "form":
-            return <RelocationFormStep fields={step.fields} errors={step.errors} communes={world.communes} onAnswer={(fields) => go({ type: "answered", fields })} />;
+            // The commune filled in from the link or the home arrives after the first paint: the form starts again from it.
+            return <RelocationFormStep key={step.fields.commune} fields={step.fields} errors={step.errors} world={world} onAnswer={(fields) => go({ type: "answered", fields })} />;
 
         case "result":
             return (

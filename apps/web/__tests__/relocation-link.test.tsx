@@ -54,9 +54,34 @@ test("a link naming Saint-Denis chooses it, and a code the list does not hold le
     expect(chosen(await open("?commune=99999"))).toBe("");
 });
 
+// Typing as a person does: React hears the input event, not a value set from outside.
+async function type(host: HTMLElement, id: string, value: string): Promise<void>
+{
+    const field = host.querySelector<HTMLInputElement>(`#${id}`)!;
+    await act(async () =>
+    {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, value);
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+}
+
+test("the date of the lease opens the questions, with whether the decree reaches the commune that day", async () =>
+{
+    const host = await open("?commune=94080");
+
+    expect(host.querySelector('input[name="first"]')).toBeNull();
+    await type(host, "signedOn", "2026-09-01");
+    expect(host.querySelector('input[name="first"]')).not.toBeNull();
+    expect(host.textContent).toContain("À cette date, Vincennes est dans la zone tendue que vise le décret");
+
+    await type(host, "commune", "Barbizon (77)");
+    expect(host.textContent).toContain("À cette date, Barbizon n'est pas dans la zone tendue que vise le décret");
+});
+
 test("ticking a first letting takes away the questions on the last rent, and an F or G dwelling those on the decree", async () =>
 {
     const host = await open("?commune=94080");
+    await type(host, "signedOn", "2026-09-01");
     const tick = async (name: string, value: string) =>
     {
         await act(async () =>

@@ -1,4 +1,4 @@
-import { centsFrom, isDay, relocation } from "@plafond/domain";
+import { centsFrom, freezeFrom, isDay, relocation } from "@plafond/domain";
 import type { Basis, IndexRow, Label, Relocation, RelocationCheck, RelocationPeriod, Vacancy } from "@plafond/domain";
 import type { ZoneLists } from "@plafond/import";
 
@@ -77,19 +77,64 @@ export const relocationStart: Extract<RelocationStep, { at: "form" }> = {
     errors: {},
 };
 
-// The questions a case needs, in the order the form asks them: a first letting has no last rent, and an F or G dwelling
-// keeps its last rent whatever the vacancy, the revision or the landlord's reason.
-export function asked(fields: RelocationFields): (keyof RelocationFields)[]
+// Whether the decree reaches the lease, read as soon as the commune and the date are: in part 1 of the list that day and
+// within a decree Plafond holds, outside the tense zone, or past what Plafond knows. Until both are read, unknown.
+export type Reach = "applies" | "untense" | "no-rules" | "unknown";
+
+export function reachOf(commune: RegionCommune | "several" | undefined, signedOn: string, world: Pick<RelocationWorld, "lists" | "periods">): Reach
 {
-    const always: (keyof RelocationFields)[] = ["commune", "signedOn", "proposed", "first"];
-    if (fields.first === "yes")
+    if (commune === undefined || commune === "several" || !isDay(signedOn))
     {
-        return always;
+        return "unknown";
     }
 
-    return fields.dpe === "F" || fields.dpe === "G"
-        ? [...always, "dpe", "lastRent"]
-        : [...always, "dpe", "vacancy", "lastRent", "revised", "basis"];
+    const period = world.periods.find((one) => one.from <= signedOn && signedOn < one.until);
+    const tense = tenseOn(commune, signedOn, world.lists);
+
+    return period === undefined || tense === null ? "no-rules" : tense ? "applies" : "untense";
+}
+
+// The questions a case needs, in the order the decree reads it, ending at the first answer that settles it: a first
+// letting has no last rent; an F or G dwelling let since the freeze keeps its last rent wherever it is; outside the zone
+// nothing else counts; inside, a long vacancy, a reason given in the lease or an unknown answer ends the case.
+export function asked(fields: RelocationFields, reach: Reach): (keyof RelocationFields)[]
+{
+    const bail: (keyof RelocationFields)[] = ["commune", "signedOn"];
+    if (reach === "unknown")
+    {
+        return bail;
+    }
+
+    const first: (keyof RelocationFields)[] = [...bail, "first"];
+    if (fields.first === "yes")
+    {
+        return first;
+    }
+
+    const dpe: (keyof RelocationFields)[] = [...first, "dpe"];
+    if ((fields.dpe === "F" || fields.dpe === "G") && fields.signedOn >= freezeFrom)
+    {
+        return [...dpe, "lastRent", "proposed"];
+    }
+
+    if (reach !== "applies" || fields.dpe === "unknown")
+    {
+        return dpe;
+    }
+
+    const vacancy: (keyof RelocationFields)[] = [...dpe, "vacancy"];
+    if (fields.vacancy === "beyond" || fields.vacancy === "unknown")
+    {
+        return vacancy;
+    }
+
+    const basis: (keyof RelocationFields)[] = [...vacancy, "basis"];
+    if (fields.basis === "works" || fields.basis === "undervalued")
+    {
+        return basis;
+    }
+
+    return fields.revised === "unknown" ? [...basis, "lastRent", "revised"] : [...basis, "lastRent", "revised", "proposed"];
 }
 
 export function nextRelocation(step: RelocationStep, event: RelocationEvent, world: RelocationWorld): RelocationStep
@@ -133,17 +178,17 @@ const several = "Plusieurs communes portent ce nom : choisissez celle de votre d
 
 function answered(fields: RelocationFields, world: RelocationWorld): RelocationStep
 {
-    const needed = asked(fields);
     const named = communeNamed(fields.commune, world.communes);
     const commune = named === "several" ? undefined : named;
-    const proposed = centsFrom(fields.proposed);
-    const lastRent = fields.lastRent.trim() === "" ? null : centsFrom(fields.lastRent);
+    const needed = asked(fields, reachOf(named, fields.signedOn, world));
+    const proposed = needed.includes("proposed") ? centsFrom(fields.proposed) : 0;
+    const lastRent = !needed.includes("lastRent") || fields.lastRent.trim() === "" ? null : centsFrom(fields.lastRent);
     const unanswered = (["first", "dpe", "vacancy", "revised", "basis"] as const).filter((key) => needed.includes(key) && !answers[key].includes(fields[key]));
     const errors: RelocationErrors = {
         ...(named === "several" ? { commune: several } : commune === undefined ? { commune: relocationQuestions.commune } : {}),
         ...(isDay(fields.signedOn) ? {} : { signedOn: relocationQuestions.signedOn }),
-        ...(typeof proposed === "number" && proposed > 0 ? {} : { proposed: relocationQuestions.proposed }),
-        ...(needed.includes("lastRent") && lastRent !== null && !(typeof lastRent === "number" && lastRent > 0) ? { lastRent: relocationQuestions.lastRent } : {}),
+        ...(needed.includes("proposed") && !(typeof proposed === "number" && proposed > 0) ? { proposed: relocationQuestions.proposed } : {}),
+        ...(lastRent !== null && !(typeof lastRent === "number" && lastRent > 0) ? { lastRent: relocationQuestions.lastRent } : {}),
         ...Object.fromEntries(unanswered.map((key) => [key, relocationQuestions[key]])),
     };
     if (Object.keys(errors).length > 0 || commune === undefined || typeof proposed !== "number" || (lastRent !== null && typeof lastRent !== "number"))
@@ -156,10 +201,10 @@ function answered(fields: RelocationFields, world: RelocationWorld): RelocationS
         tense: tenseOn(commune, fields.signedOn, world.lists),
         firstLetting: fields.first === "yes",
         dpe: fields.dpe === "unknown" || fields.dpe === "" ? null : fields.dpe as Label,
-        vacancy: fields.vacancy === "within" || fields.vacancy === "beyond" ? fields.vacancy as Vacancy : null,
+        vacancy: needed.includes("vacancy") && (fields.vacancy === "within" || fields.vacancy === "beyond") ? fields.vacancy as Vacancy : null,
         lastRent,
-        revised: fields.revised === "yes" ? true : fields.revised === "no" ? false : null,
-        basis: fields.basis === "works" || fields.basis === "undervalued" ? fields.basis as Basis : "none",
+        revised: !needed.includes("revised") ? null : fields.revised === "yes" ? true : fields.revised === "no" ? false : null,
+        basis: needed.includes("basis") && (fields.basis === "works" || fields.basis === "undervalued") ? fields.basis as Basis : "none",
         proposed,
     };
 

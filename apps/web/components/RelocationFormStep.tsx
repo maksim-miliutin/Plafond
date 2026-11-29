@@ -3,8 +3,8 @@
 import { useState, type FormEvent } from "react";
 
 import { readForm } from "../lib/forms";
-import { labelOf, type RegionCommune } from "../lib/region";
-import { asked, relocationStart, type RelocationErrors, type RelocationFields } from "../lib/relocation-flow";
+import { labelOf } from "../lib/region";
+import { asked, communeNamed, reachOf, relocationStart, type Reach, type RelocationErrors, type RelocationFields, type RelocationWorld } from "../lib/relocation-flow";
 import { Brand } from "./Brand";
 import { Choice, Listed, Typed } from "./Fields";
 import { LocalForm } from "./LocalForm";
@@ -13,7 +13,7 @@ export interface RelocationFormProps
 {
     fields: RelocationFields;
     errors: RelocationErrors;
-    communes: readonly RegionCommune[];
+    world: Pick<RelocationWorld, "communes" | "lists" | "periods">;
     onAnswer?: (fields: RelocationFields) => void;
 }
 
@@ -28,12 +28,36 @@ const bases: [string, string][] = [
     ["unknown", "je ne sais pas"],
 ];
 
-export function RelocationFormStep({ fields, errors, communes, onAnswer }: RelocationFormProps)
+// The answers that decide which other questions the case needs, followed as the tenant gives them.
+const deciders = ["commune", "signedOn", "first", "dpe", "vacancy", "basis", "revised"] as const;
+type Deciding = Pick<RelocationFields, (typeof deciders)[number]>;
+
+function reachSaid(reach: Reach, name: string): string
 {
-    // The answers that decide which other questions the case needs, followed as the tenant ticks them.
-    const [deciding, setDeciding] = useState({ first: fields.first, dpe: fields.dpe });
-    const needed = asked({ ...fields, ...deciding });
-    const named = [...communes].sort((a, b) => a.name.localeCompare(b.name, "fr")).map(labelOf);
+    switch (reach)
+    {
+        case "applies":
+            return `À cette date, ${name} est dans la zone tendue que vise le décret : la hausse du loyer à la relocation y est limitée.`;
+
+        case "untense":
+            return `À cette date, ${name} n'est pas dans la zone tendue que vise le décret : il n'y limite pas le loyer à la relocation. `
+                + "Un logement classé F ou G garde toutefois son dernier loyer.";
+
+        case "no-rules":
+            return "Plafond ne connaît pas la règle de la relocation pour un bail signé à cette date. Un logement classé F ou G garde toutefois son dernier loyer.";
+
+        case "unknown":
+            return "Les autres questions dépendent de la commune et de la date du bail.";
+    }
+}
+
+export function RelocationFormStep({ fields, errors, world, onAnswer }: RelocationFormProps)
+{
+    const [deciding, setDeciding] = useState<Deciding>(() => Object.fromEntries(deciders.map((key) => [key, fields[key]])) as Deciding);
+    const named = communeNamed(deciding.commune, world.communes);
+    const reach = reachOf(named, deciding.signedOn, world);
+    const needed = asked({ ...fields, ...deciding }, reach);
+    const listed = [...world.communes].sort((a, b) => a.name.localeCompare(b.name, "fr")).map(labelOf);
 
     function answer(event: FormEvent<HTMLFormElement>)
     {
@@ -41,13 +65,17 @@ export function RelocationFormStep({ fields, errors, communes, onAnswer }: Reloc
         onAnswer?.(readForm(new FormData(event.currentTarget), Object.keys(relocationStart.fields) as (keyof RelocationFields)[]));
     }
 
-    function follow({ name, value }: HTMLInputElement)
+    function follow(target: EventTarget | null)
     {
-        if (name === "first" || name === "dpe")
+        const { name, value } = target as HTMLInputElement;
+        if ((deciders as readonly string[]).includes(name))
         {
             setDeciding((current) => ({ ...current, [name]: value }));
         }
     }
+
+    const choice = (name: "first" | "dpe" | "vacancy" | "revised" | "basis", legend: string, options: [string, string][], hint?: string) =>
+        needed.includes(name) && <Choice name={name} legend={legend} hint={hint} options={options} value={fields[name]} error={errors[name]} />;
 
     return (
         <main className="screen">
@@ -59,44 +87,41 @@ export function RelocationFormStep({ fields, errors, communes, onAnswer }: Reloc
                 de référence des loyers.
             </p>
             <a className="rule" href="https://www.service-public.gouv.fr/particuliers/vosdroits/F1314" rel="noopener">Comprendre la règle</a>
-            <LocalForm className="stack form" noValidate onSubmit={answer} onChange={(event: { target: EventTarget | null }) => follow(event.target as HTMLInputElement)}>
+            <LocalForm className="stack form" noValidate onSubmit={answer} onChange={(event: { target: EventTarget | null }) => follow(event.target)}>
                 <h2 className="section">Votre bail</h2>
                 <Listed
                     key={fields.commune}
                     id="commune"
                     label="Commune du logement"
                     hint="Une commune d'Île-de-France ou de la Métropole de Lyon, avec son département."
-                    listed={named}
+                    listed={listed}
                     value={fields.commune}
                     error={errors.commune}
                 />
                 <Typed id="signedOn" label="Date de signature du bail" type="date" value={fields.signedOn} error={errors.signedOn} />
-                <Typed id="proposed" label="Loyer hors charges de votre bail" value={fields.proposed} error={errors.proposed} />
-                <h2 className="section">Le logement</h2>
-                <Choice name="first" legend={"Est-ce la première location du logement\u00A0?"} options={firsts} value={fields.first} error={errors.first} />
-                {needed.includes("dpe") && (
-                    <Choice
-                        name="dpe"
-                        legend="Classe énergie du logement (DPE)"
-                        hint="Elle figure sur le diagnostic de performance énergétique joint au bail."
-                        options={labels}
-                        value={fields.dpe}
-                        error={errors.dpe}
-                    />
-                )}
-                {needed.includes("vacancy") && (
-                    <Choice
-                        name="vacancy"
-                        legend={"Avant votre bail, le logement est-il resté vide plus de 18 mois\u00A0?"}
-                        hint="Du départ du locataire précédent à la signature de votre bail. 18 mois tout juste, c'est non."
-                        options={vacancies}
-                        value={fields.vacancy}
-                        error={errors.vacancy}
-                    />
+                <p className="hint" aria-live="polite">{reachSaid(reach, named === undefined || named === "several" ? "" : named.name)}</p>
+                {needed.includes("first") && (
+                    <>
+                        <h2 className="section">Le logement</h2>
+                        {choice("first", "Est-ce la première location du logement ?", firsts)}
+                        {choice("dpe", "Classe énergie du logement (DPE)", labels, "Elle figure sur le diagnostic de performance énergétique joint au bail.")}
+                        {choice(
+                            "vacancy",
+                            "Avant votre bail, le logement est-il resté vide plus de 18 mois ?",
+                            vacancies,
+                            "Du départ du locataire précédent à la signature de votre bail. 18 mois tout juste, c'est non.",
+                        )}
+                        {choice(
+                            "basis",
+                            "Le bail justifie-t-il un loyer plus élevé ?",
+                            bases,
+                            "Par des travaux faits depuis le départ du locataire précédent, ou par un ancien loyer très inférieur à ceux du quartier.",
+                        )}
+                    </>
                 )}
                 {needed.includes("lastRent") && (
                     <>
-                        <h2 className="section">Le loyer précédent</h2>
+                        <h2 className="section">Les loyers</h2>
                         <Typed
                             id="lastRent"
                             label="Dernier loyer hors charges du locataire précédent"
@@ -104,20 +129,11 @@ export function RelocationFormStep({ fields, errors, communes, onAnswer }: Reloc
                             value={fields.lastRent}
                             error={errors.lastRent}
                         />
+                        {choice("revised", "Ce loyer a-t-il été révisé dans les 12 mois avant votre bail ?", revisions)}
+                        {needed.includes("proposed") && (
+                            <Typed id="proposed" label="Loyer hors charges de votre bail" value={fields.proposed} error={errors.proposed} />
+                        )}
                     </>
-                )}
-                {needed.includes("revised") && (
-                    <Choice name="revised" legend={"Ce loyer a-t-il été révisé dans les 12 mois avant votre bail\u00A0?"} options={revisions} value={fields.revised} error={errors.revised} />
-                )}
-                {needed.includes("basis") && (
-                    <Choice
-                        name="basis"
-                        legend={"Le bail justifie-t-il un loyer plus élevé\u00A0?"}
-                        hint="Par des travaux faits depuis le départ du locataire précédent, ou par un ancien loyer très inférieur à ceux du quartier."
-                        options={bases}
-                        value={fields.basis}
-                        error={errors.basis}
-                    />
                 )}
                 <button type="submit" className="primary">Vérifier la hausse</button>
             </LocalForm>
