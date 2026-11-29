@@ -1583,6 +1583,38 @@ a:hover
     background: var(--sky-soft);
 }
 
+.logement-skip
+{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.logement-skip a
+{
+    flex: 1 1 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1.5px solid var(--blue);
+    border-radius: 12px;
+    color: var(--blue);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.logement-skip a:hover
+{
+    background: var(--sky-soft);
+}
+
+.questions
+{
+    scroll-margin-top: 16px;
+}
+
 .logement .secondary
 {
     border: 1.5px solid var(--blue);
