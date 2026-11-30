@@ -140,3 +140,47 @@ test("a rent over the limit leads to the address, then to the letter claiming it
     expect(host.querySelector("article")?.textContent).toContain("je vous mets en demeure de ramener le loyer hors charges à 1");
     expect(window.localStorage.getItem("plafond.logement")).toContain("12 Rue de Fontenay 94300 Vincennes");
 });
+
+// The bug this guards: "je ne sais pas" on what justifies the rise still led to a formal demand.
+test("unsure what justifies the rise, the tenant is offered a request for the grounds, not a demand", async () =>
+{
+    const host = await open("?commune=94080");
+    const tick = async (name: string, value: string) =>
+    {
+        await act(async () =>
+        {
+            host.querySelector<HTMLInputElement>(`input[name="${name}"][value="${value}"]`)!.click();
+        });
+    };
+    const press = async (label: string) =>
+    {
+        const button = [...host.querySelectorAll("button")].find((candidate) => candidate.textContent?.includes(label));
+        expect(button, label).toBeDefined();
+        await act(async () =>
+        {
+            button!.click();
+        });
+    };
+
+    await type(host, "signedOn", "2026-09-01");
+    await tick("first", "no");
+    await tick("dpe", "D");
+    await tick("vacancy", "within");
+    await tick("basis", "unknown");
+    await type(host, "lastRent", "1000");
+    await tick("revised", "yes");
+    await type(host, "proposed", "1080");
+    await act(async () =>
+    {
+        host.querySelector("form")!.requestSubmit();
+    });
+    expect(host.querySelector("h1")?.textContent).toContain("d'écart par mois si aucune exception ne s'applique");
+
+    await press("Demander des précisions au propriétaire");
+    expect(host.querySelector("h1")?.textContent).toBe("La demande de précisions");
+    await type(host, "address", "12 Rue de Fontenay 94300 Vincennes");
+    await press("Voir la lettre");
+    const letter = host.querySelector("article")?.textContent ?? "";
+    expect(letter).toContain("Pourriez-vous me préciser le motif de cette hausse");
+    expect(letter).not.toContain("mets en demeure");
+});

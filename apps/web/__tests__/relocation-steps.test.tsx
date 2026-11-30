@@ -39,7 +39,7 @@ function result(fields: Partial<RelocationFields>): string
         throw new Error(`no result: ${JSON.stringify(step)}`);
     }
 
-    return clean(renderToStaticMarkup(<RelocationResultStep communeName={step.commune.name} capped={step.capped} lease={step.lease} firstAssumed={step.firstAssumed} basisAssumed={step.basisAssumed} check={step.check} writable={step.writable} />));
+    return clean(renderToStaticMarkup(<RelocationResultStep communeName={step.commune.name} capped={step.capped} lease={step.lease} firstAssumed={step.firstAssumed} basisAssumed={step.basisAssumed} check={step.check} writable={step.writable} doubts={step.doubts} />));
 }
 
 test("opened from a commune, the form has it written; opened bare, it suggests the communes in order", () =>
@@ -100,6 +100,20 @@ test("a rent over the limit offers the letter to the landlord and says the commi
     expect(result({ dpe: "G", vacancy: "beyond" })).toContain("Préparer la lettre au propriétaire");
     expect(result({ proposed: "1000" })).not.toContain("Préparer la lettre");
     expect(result({ commune: "77022" })).not.toContain("Préparer la lettre");
+});
+
+// Unsure of a fact that could make the rise lawful, the gap is said as a condition and the letter asks instead of demands.
+test("a ground or a first letting left unknown makes the gap conditional and the letter a request", () =>
+{
+    const unsure = result({ basis: "unknown" });
+
+    expect(unsure).toMatch(/<h1[^>]*>.*80,00.€.*d'écart par mois si aucune exception ne s'applique<\/h1>/);
+    expect(unsure).toMatch(/<button[^>]*class="primary"[^>]*>Demander des précisions au propriétaire<\/button>/);
+    expect(unsure).not.toContain("Préparer la lettre");
+    expect(unsure).not.toContain("saisissez d'abord la commission");
+    expect(result({ first: "unknown" })).toContain("d'écart par mois si le logement a déjà été loué");
+    expect(result({ first: "unknown", basis: "unknown" })).toContain("si le logement a déjà été loué et si aucune exception ne s'applique");
+    expect(result({ basis: "none" })).toMatch(/de trop chaque mois<\/h1>/);
 });
 
 test("within the limit the result says nothing too much was found, and in Montreuil it leads to the rent cap too", () =>

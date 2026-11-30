@@ -59,6 +59,24 @@ test("a rent over the limit offers the letter, which asks for the address first,
     });
 });
 
+// The bug this guards: "je ne sais pas" about works or an undervalued rent still led to a formal demand.
+test("unsure of a ground or of a first letting, the letter asks the landlord for the grounds; sure, it claims the gap", () =>
+{
+    const letterOf = (changes: Partial<RelocationFields>) =>
+    {
+        const asking = nextRelocation(answer(changes), { type: "wrote", address }, world);
+        const step = nextRelocation(asking, { type: "addressed", address }, world);
+        return step.at === "letter" ? step.letter.subject : "";
+    };
+
+    expect(answer({ basis: "unknown" })).toMatchObject({ at: "result", writable: true, doubts: ["basis"], check: { kind: "kept", excess: 8000 } });
+    expect(answer({ first: "unknown" })).toMatchObject({ at: "result", doubts: ["first"] });
+    expect(answer({})).toMatchObject({ at: "result", doubts: [] });
+    expect(letterOf({ basis: "unknown" })).toContain("demande de précisions sur le loyer de mon nouveau bail");
+    expect(letterOf({ first: "unknown" })).toContain("demande de précisions");
+    expect(letterOf({})).toContain("loyer de mon nouveau bail au-delà du loyer précédent");
+});
+
 test("a rent within the limit, or a case outside the decree, offers no letter, and asking for one changes nothing", () =>
 {
     for (const step of [answer({ proposed: "1000" }), answer({ commune: "77022" }), answer({ first: "yes" })])

@@ -1,5 +1,5 @@
-import { centsFrom, freezeFrom, isDay, relocation, relocationLetter } from "@plafond/domain";
-import type { Basis, Day, IndexRow, Label, Letter, Relocation, RelocationCheck, RelocationPeriod, Vacancy } from "@plafond/domain";
+import { centsFrom, freezeFrom, isDay, relocation, relocationDoubts, relocationLetter } from "@plafond/domain";
+import type { Basis, Day, IndexRow, Label, Letter, Relocation, RelocationCheck, RelocationDoubt, RelocationPeriod, Vacancy } from "@plafond/domain";
 import type { ZoneLists } from "@plafond/import";
 
 import { tenseOn } from "./commune-zone";
@@ -31,6 +31,7 @@ interface Reckoned
     basisAssumed: boolean;
     check: RelocationCheck;
     writable: boolean;  // whether the rent is over a limit the check worked out, so a letter can claim it
+    doubts: RelocationDoubt[];  // what the tenant could not tell that could make the rise lawful: the letter then asks instead
 }
 
 export type RelocationStep =
@@ -187,7 +188,7 @@ export function nextRelocation(step: RelocationStep, event: RelocationEvent, wor
 function addressed(step: Extract<RelocationStep, { at: "address" }>, address: string, on: Day): RelocationStep
 {
     const typed = address.trim();
-    const letter = typed === "" ? null : relocationLetter({ lease: step.lease, check: step.check, commune: step.commune.name, address: typed, on });
+    const letter = typed === "" ? null : relocationLetter({ lease: step.lease, check: step.check, commune: step.commune.name, address: typed, on, doubts: step.doubts });
 
     return letter === null || letter.kind !== "letter"
         ? { ...reckoned(step), at: "address", address, addressError: relocationLater.address }
@@ -196,9 +197,9 @@ function addressed(step: Extract<RelocationStep, { at: "address" }>, address: st
 
 function reckoned(step: Reckoned): Reckoned
 {
-    const { fields, commune, capped, lease, firstAssumed, basisAssumed, check, writable } = step;
+    const { fields, commune, capped, lease, firstAssumed, basisAssumed, check, writable, doubts } = step;
 
-    return { fields, commune, capped, lease, firstAssumed, basisAssumed, check, writable };
+    return { fields, commune, capped, lease, firstAssumed, basisAssumed, check, writable, doubts };
 }
 
 // The commune as the tenant typed or picked it: its name with its department as the list shows it, its code, or a name
@@ -253,6 +254,8 @@ function answered(fields: RelocationFields, world: RelocationWorld): RelocationS
     };
 
     const check = relocation(lease, world.periods, world.index);
+    const firstAssumed = fields.first === "unknown";
+    const basisAssumed = needed.includes("basis") && fields.basis === "unknown";
 
     return {
         at: "result",
@@ -260,9 +263,10 @@ function answered(fields: RelocationFields, world: RelocationWorld): RelocationS
         commune,
         capped: world.capped.includes(commune.code),
         lease,
-        firstAssumed: fields.first === "unknown",
-        basisAssumed: needed.includes("basis") && fields.basis === "unknown",
+        firstAssumed,
+        basisAssumed,
         check,
+        doubts: relocationDoubts(check, { first: firstAssumed, basis: basisAssumed }),
         // Whether there is anything to claim is the letter's own rule, read with no address yet.
         writable: relocationLetter({ lease, check, commune: commune.name, address: "", on: world.on }).kind === "letter",
     };

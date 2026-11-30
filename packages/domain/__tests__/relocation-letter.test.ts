@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 
 import { letterText, type Letter } from "../src/letter.js";
 import { relocation, type Relocation, type RelocationPeriod } from "../src/relocation.js";
-import { relocationLetter } from "../src/relocation-letter.js";
+import { relocationDoubts, relocationLetter, type RelocationDoubt } from "../src/relocation-letter.js";
 import type { IndexRow } from "../src/revision.js";
 
 const periods: RelocationPeriod[] = [
@@ -31,14 +31,14 @@ const lease: Relocation = {
 };
 const address = "12 Rue de Fontenay 94300 Vincennes";
 
-function written(change: Partial<Relocation> = {}): ReturnType<typeof relocationLetter>
+function written(change: Partial<Relocation> = {}, doubts: RelocationDoubt[] = []): ReturnType<typeof relocationLetter>
 {
     const signed = { ...lease, ...change };
 
-    return relocationLetter({ lease: signed, check: relocation(signed, periods, index), commune: "Vincennes", address, on: "2026-11-29" });
+    return relocationLetter({ lease: signed, check: relocation(signed, periods, index), commune: "Vincennes", address, on: "2026-11-29", doubts });
 }
 
-const said = (change: Partial<Relocation> = {}) => letterText(written(change) as Letter).replace(/[  ]/g, " ");
+const said = (change: Partial<Relocation> = {}, doubts: RelocationDoubt[] = []) => letterText(written(change, doubts) as Letter).replace(/[\u00A0\u202F]/g, " ");
 
 test("a rent above the last one indexed is named, worked out and claimed back from the start of the lease", () =>
 {
@@ -86,4 +86,39 @@ test("nothing over the limit, or a case the check cannot settle, gives no letter
     {
         expect(written(change), JSON.stringify(change)).toEqual({ kind: "nothing-to-claim" });
     }
+});
+
+// The bug this guards: a tenant who answered "je ne sais pas" about works or an undervalued rent got a formal demand, when
+// either could make the higher rent lawful. Unsure, the letter asks for the grounds instead.
+test("a ground the tenant could not tell turns the demand into a request for the grounds of the rise", () =>
+{
+    const text = said({ revised: true }, ["basis"]);
+
+    expect(text).toContain("Objet : demande de précisions sur le loyer de mon nouveau bail");
+    expect(text).toContain("Mon bail, signé le 1er septembre 2026, prévoit un loyer hors charges de 1 080,00 € par mois. Le dernier loyer hors charges indiqué était de 1 000,00 € par mois.");
+    expect(text).toContain("Pourriez-vous me préciser le motif de cette hausse et me transmettre les éléments qui justifient le montant retenu ?");
+    expect(text).toContain("Je vous remercie par avance de votre réponse.");
+    expect(text).not.toContain("mets en demeure");
+    expect(text).not.toContain("commission départementale");
+});
+
+test("a first letting the tenant could not tell is asked about too", () =>
+{
+    expect(said({ revised: true }, ["first"])).toContain("Pourriez-vous m'indiquer si le logement était déjà loué avant mon bail, et me transmettre les éléments qui justifient le montant retenu ?");
+    expect(said({ revised: true }, ["first", "basis"])).toContain("Pourriez-vous m'indiquer si le logement était déjà loué avant mon bail, me préciser le motif de cette hausse et me transmettre");
+});
+
+test("only the doubts that could change the case count: no exception saves an F or G rent, and a first letting has no limit at all", () =>
+{
+    const doubtsOf = (change: Partial<Relocation>, assumed: { first: boolean; basis: boolean }) =>
+    {
+        const signed = { ...lease, ...change };
+        return relocationDoubts(relocation(signed, periods, index), assumed);
+    };
+
+    expect(doubtsOf({ revised: true }, { first: false, basis: true })).toEqual(["basis"]);
+    expect(doubtsOf({}, { first: true, basis: true })).toEqual(["first", "basis"]);
+    expect(doubtsOf({ dpe: "G" }, { first: true, basis: true })).toEqual(["first"]);
+    expect(doubtsOf({ proposed: 100000, revised: true }, { first: true, basis: true })).toEqual([]);
+    expect(doubtsOf({ tense: false }, { first: true, basis: true })).toEqual([]);
 });
