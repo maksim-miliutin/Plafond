@@ -1534,32 +1534,17 @@ a:hover
     }
 }
 
-/* A result's parts read in one column on a phone, as the screen always did: the head, the figures, the details, and the
-   buttons last. The frame only groups them for the computer's two columns. */
+/* A result's parts read in one column on a phone, in the order of the page: the head, the figures, the details, then the
+   buttons. Nothing is moved by CSS, so the keyboard meets the links in the details before the buttons. */
 .result-head,
-.result-side,
+.result-figures,
 .result-body
 {
     display: contents;
 }
 
-.screen.result > .grow
-{
-    order: 1;
-}
-
-.result-side > .stack
-{
-    order: 2;
-}
-
-.screen.result > .fine
-{
-    order: 3;
-}
-
-/* On a computer a result reads in two columns: what was found and why on the left, the figures and the buttons on the right,
-   kept in sight while the details scroll, so the letter is never three screens down. */
+/* On a computer a result reads in two columns: what was found and why on the left; on the right the figures beside the
+   headline and the buttons beside the details, kept in sight while those scroll, so the letter is never three screens down. */
 @media (min-width: 960px)
 {
     .screen.result
@@ -1568,14 +1553,24 @@ a:hover
         display: grid;
         grid-template-columns: minmax(0, 1fr) 340px;
         grid-template-areas:
-            "back side"
-            "head side"
-            "body side"
+            "back back"
+            "head figures"
+            "body actions"
             "fine fine";
         grid-template-rows: auto auto 1fr auto;
         column-gap: 64px;
         row-gap: 28px;
         align-items: start;
+    }
+
+    /* With no figures, the buttons rise beside the headline. */
+    .screen.result:has(.result-figures:empty)
+    {
+        grid-template-areas:
+            "back back"
+            "head actions"
+            "body actions"
+            "fine fine";
     }
 
     .screen.result > .back
@@ -1585,6 +1580,7 @@ a:hover
     }
 
     .result-head,
+    .result-figures,
     .result-body
     {
         display: flex;
@@ -1598,17 +1594,25 @@ a:hover
         grid-area: head;
     }
 
+    .result-figures
+    {
+        grid-area: figures;
+        gap: 20px;
+    }
+
+    .result-figures:empty
+    {
+        display: none;
+    }
+
     .result-body
     {
         grid-area: body;
     }
 
-    .result-side
+    .result-actions
     {
-        grid-area: side;
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
+        grid-area: actions;
         position: sticky;
         top: 32px;
     }

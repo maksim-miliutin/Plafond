@@ -49,18 +49,20 @@ test("on a computer the second button keeps the same width as the first", () =>
     expect(selectors).toContain(".screen:not(.home) .secondary");
 });
 
-// On a phone the result frame melts into one column with the buttons last, as before; on a computer the figures and the
-// buttons stand in their own column and stay in sight while the details scroll.
-test("the result frame is one column on a phone and two on a computer, its side kept in sight", () =>
+// On a phone the result frame reads in the order of the page, nothing moved by CSS, so the keyboard follows the screen. On a
+// computer the figures stand beside the headline and the buttons beside the details, kept in sight while those scroll.
+test("the result frame keeps the page's order on a phone and puts figures and buttons on the right on a computer", () =>
 {
+    const phone = stylesheet.slice(stylesheet.indexOf("/* A result's parts read in one column"), stylesheet.indexOf("/* On a computer a result reads in two columns"));
     const desktop = stylesheet.slice(stylesheet.indexOf("/* On a computer a result reads in two columns"));
     const block = (selector: string) => desktop.slice(desktop.indexOf(`${selector}\n    {`), desktop.indexOf("}", desktop.indexOf(`${selector}\n    {`)));
 
-    expect(rule(".result-head,\n.result-side,\n.result-body")).toContain("display: contents;");
-    expect(rule(".screen.result > .grow")).toContain("order: 1;");
-    expect(rule(".result-side > .stack")).toContain("order: 2;");
-    expect(rule(".screen.result > .fine")).toContain("order: 3;");
+    expect(rule(".result-head,\n.result-figures,\n.result-body")).toContain("display: contents;");
+    expect(phone).not.toContain("order:");
     expect(desktop.indexOf("@media (min-width: 960px)")).toBeGreaterThan(0);
     expect(block("    .screen.result")).toContain("grid-template-columns: minmax(0, 1fr) 340px;");
-    expect(block("    .result-side")).toContain("position: sticky;");
+    expect(block("    .screen.result")).toContain('"head figures"');
+    expect(block("    .screen.result")).toContain('"body actions"');
+    expect(block("    .screen.result:has(.result-figures:empty)")).toContain('"head actions"');
+    expect(block("    .result-actions")).toContain("position: sticky;");
 });
