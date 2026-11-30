@@ -10,14 +10,15 @@ export interface LetterProps
     letter: Letter;
     city?: City;
     to?: string;
+    back?: string;  // where the back button leads, said as it does: the result, or the address the letter was asked for
     onBack?: () => void;
 }
 
-export function LetterStep({ letter, city, to = "au propriétaire", onBack }: LetterProps)
+export function LetterStep({ letter, city, to = "au propriétaire", back = "Retour au résultat", onBack }: LetterProps)
 {
     return (
         <main className="screen">
-            <button type="button" className="back" onClick={onBack}>Retour au résultat</button>
+            <button type="button" className="back" onClick={onBack}>{back}</button>
             <h1 className="title">Votre lettre {to}</h1>
             <p className="lead">
                 Complétez les noms entre crochets, relisez, puis envoyez-la en recommandé avec accusé de réception.

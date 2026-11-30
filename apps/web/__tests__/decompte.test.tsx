@@ -78,7 +78,12 @@ test("a statement typed in leads to what was charged wrongly, the address, the l
     await press(host, "Voir la lettre");
     expect(host.textContent).toContain("Lyon, le 1er mars 2026");
 
-    await press(host, "Retour au résultat");
+    await press(host, "Modifier l'adresse");
+    expect(host.querySelector<HTMLInputElement>("#address")!.value).toBe("12 Rue des Lilas 69003 Lyon");
+    await type(host, "address", "3 Rue Garibaldi 69006 Lyon");
+    await press(host, "Voir la lettre");
+    expect(host.querySelector("article")?.textContent).toContain("3 Rue Garibaldi");
+    await press(host, "Modifier l'adresse");
     await press(host, "Retour au résultat");
     await press(host, "Modifier les réponses");
     expect(host.querySelector<HTMLInputElement>("#amount-insurance")!.value).toBe("150");

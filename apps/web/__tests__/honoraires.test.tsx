@@ -81,7 +81,7 @@ test("a filled form leads to the sum over the caps, then the address, the letter
     // The address typed for the letter is the home's: the next letter starts from it.
     expect(window.localStorage.getItem("plafond.logement")).toContain("4 Place du Louvre 75001 Paris");
 
-    await press(host, "Retour au résultat");
+    await press(host, "Modifier l'adresse");
     expect(host.querySelector<HTMLInputElement>("#address")!.value).toBe("4 Place du Louvre 75001 Paris");
     await press(host, "Retour au résultat");
     await press(host, "Modifier les réponses");

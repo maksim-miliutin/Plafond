@@ -95,7 +95,7 @@ export function Relocation({ rules, needs = live }: { rules: Omit<RelocationWorl
             );
 
         case "letter":
-            return <LetterStep letter={step.letter} onBack={back} />;
+            return <LetterStep letter={step.letter} back="Modifier l'adresse" onBack={back} />;
 
         case "help":
             return <HelpStep helpers={helpers} onBack={back} />;

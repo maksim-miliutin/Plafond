@@ -36,6 +36,10 @@ test("a tenant opened from Vincennes finds 80 € too much each month and writes
     await page.getByLabel("Adresse du logement").fill("12 Rue de Fontenay 94300 Vincennes");
     await page.getByRole("button", { name: "Voir la lettre" }).click();
     await expect(page.locator("article")).toContainText("je vous mets en demeure de ramener le loyer hors charges à 1 000,00");
+    await page.getByRole("button", { name: "Modifier l'adresse" }).click();
+    await expect(page.getByLabel("Adresse du logement")).toHaveValue("12 Rue de Fontenay 94300 Vincennes");
+    await page.getByRole("button", { name: "Retour au résultat" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("80,00");
     expect(elsewhere).toEqual([]);
 });
 
