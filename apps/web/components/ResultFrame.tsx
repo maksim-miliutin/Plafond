@@ -18,20 +18,19 @@ export interface ResultFrameProps
     fine: ReactNode;
 }
 
-// One frame for every result. On a phone the parts read in one column, the buttons last; on a computer the figures and the
-// buttons stand in their own column beside the details and stay in sight while those scroll.
+// One frame for every result, its parts in the order a phone shows them so the keyboard follows the screen: the headline, the
+// figures, the details with their links, then the buttons. On a computer the figures stand beside the headline and the
+// buttons beside the details, kept in sight while those scroll.
 export function ResultFrame({ back, head, figures, body, actions, fine }: ResultFrameProps)
 {
     return (
         <main className="screen result">
             {back}
             <div className="result-head">{head}</div>
-            <div className="result-side">
-                {figures}
-                <div className="stack">{actions}</div>
-            </div>
+            <div className="result-figures">{figures}</div>
             <div className="result-body">{body}</div>
             <div className="grow" />
+            <div className="stack result-actions">{actions}</div>
             <p className="fine">{fine}</p>
         </main>
     );

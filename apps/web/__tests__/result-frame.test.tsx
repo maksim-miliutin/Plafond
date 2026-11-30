@@ -14,22 +14,25 @@ const page = renderToStaticMarkup(
     />,
 );
 
-// One frame for every result: what it says, then the figures with the buttons beside it on a computer, then the details.
-test("a result reads its headline, then the figures and the buttons together, then the details", () =>
+// One frame for every result, its parts in the order a phone shows them, so the keyboard follows the screen: the details
+// and their links come before the buttons (WCAG technique C27).
+test("a result reads its headline, the figures, the details, then the buttons, in the page as on a phone", () =>
 {
     const at = (text: string) => page.indexOf(text);
 
     expect(page).toMatch(/^<main class="screen result"><button[^>]*class="back"/);
-    expect(at('class="result-head"')).toBeLessThan(at('class="result-side"'));
-    expect(at('class="result-side"')).toBeLessThan(at('class="result-body"'));
-    expect(page).toMatch(/<div class="result-side"><dl class="figures">.*<\/dl><div class="stack"><button[^>]*class="primary"/s);
-    expect(page).toMatch(/<div class="grow"><\/div><p class="fine">Une estimation, pas un conseil juridique.<\/p><\/main>$/);
+    expect(at('class="result-head"')).toBeLessThan(at('class="result-figures"'));
+    expect(at('class="result-figures"')).toBeLessThan(at('class="result-body"'));
+    expect(at('class="result-body"')).toBeLessThan(at('class="stack result-actions"'));
+    expect(page).toMatch(/<div class="result-figures"><dl class="figures">.*<\/dl><\/div>/s);
+    expect(page).toMatch(/<div class="grow"><\/div><div class="stack result-actions"><button[^>]*class="primary"[^>]*>Préparer la lettre au propriétaire<\/button><\/div><p class="fine">Une estimation, pas un conseil juridique.<\/p><\/main>$/);
 });
 
-test("a result with no figures keeps its buttons in the side", () =>
+test("a result with no figures keeps an empty place for them, and its buttons last", () =>
 {
     const bare = renderToStaticMarkup(<ResultFrame head={<h1>Hors champ</h1>} actions={null} fine="Une estimation." />);
 
-    expect(bare).toContain('<div class="result-side"><div class="stack"></div></div>');
+    expect(bare).toContain('<div class="result-figures"></div>');
+    expect(bare).toContain('<div class="grow"></div><div class="stack result-actions"></div>');
     expect(bare).not.toContain('class="back"');
 });
