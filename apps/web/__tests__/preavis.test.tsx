@@ -84,7 +84,7 @@ test("the letting and the date give the end of the notice; the rent, then the ad
     expect(host.textContent).toContain("congé du logement");
     expect(JSON.parse(window.localStorage.getItem("plafond.logement") ?? "null")).toEqual({ address: "12 Rue des Lilas 69003 Lyon" });
 
-    await press(host, "Retour au résultat");
+    await press(host, "Modifier l'adresse");
     expect(host.querySelector<HTMLInputElement>("#address")!.value).toBe("12 Rue des Lilas 69003 Lyon");
     await press(host, "Retour au résultat");
     expect(host.textContent).toContain("600,00\u00A0€");

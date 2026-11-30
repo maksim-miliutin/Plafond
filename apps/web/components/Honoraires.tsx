@@ -99,7 +99,7 @@ export function Honoraires({ caps, zones, needs = live }: { caps: readonly FeeCa
             );
 
         case "letter":
-            return <LetterStep letter={step.letter} to="à l'agence" onBack={back} />;
+            return <LetterStep letter={step.letter} to="à l'agence" back="Modifier l'adresse" onBack={back} />;
 
         case "help":
             return <HelpStep helpers={helpers} onBack={back} />;

@@ -86,3 +86,12 @@ test("the letter sends the reader to the ADIL of their own département", () =>
     expect(page()).toContain("L&#x27;ADIL de votre département vous conseille gratuitement");
     expect(page()).not.toContain("ADIL de Paris");
 });
+
+// The bug this guards: where the letter returns to the address step, its button still said it returned to the result.
+test("the back button says where it leads: the result by default, the address where the letter was asked for one", () =>
+{
+    const sent = letter({ check: check(claim, [rate], law) as Check, claim, address, quartier: "Saint-Germain-l'Auxerrois", stated: false }) as Letter;
+
+    expect(renderToStaticMarkup(<LetterStep letter={sent} />)).toMatch(/<button[^>]*class="back"[^>]*>Retour au résultat<\/button>/);
+    expect(renderToStaticMarkup(<LetterStep letter={sent} back="Modifier l'adresse" />)).toMatch(/<button[^>]*class="back"[^>]*>Modifier l&#x27;adresse<\/button>/);
+});

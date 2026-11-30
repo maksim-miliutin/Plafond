@@ -95,7 +95,7 @@ export function Preavis({ zones, needs = live }: { zones?: ZoneNeeds; needs?: No
             );
 
         case "letter":
-            return <LetterStep letter={step.letter} onBack={back} />;
+            return <LetterStep letter={step.letter} back="Modifier l'adresse" onBack={back} />;
 
         case "help":
             return <HelpStep helpers={helpers} onBack={back} />;

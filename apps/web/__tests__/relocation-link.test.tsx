@@ -139,6 +139,16 @@ test("a rent over the limit leads to the address, then to the letter claiming it
     await press("Voir la lettre");
     expect(host.querySelector("article")?.textContent).toContain("je vous mets en demeure de ramener le loyer hors charges à 1");
     expect(window.localStorage.getItem("plafond.logement")).toContain("12 Rue de Fontenay 94300 Vincennes");
+
+    // Back from the letter is to the address, filled in; a new address gives a new letter; back again, the same result.
+    await press("Modifier l'adresse");
+    expect(host.querySelector<HTMLInputElement>("#address")!.value).toBe("12 Rue de Fontenay 94300 Vincennes");
+    await type(host, "address", "3 Avenue de Paris 94300 Vincennes");
+    await press("Voir la lettre");
+    expect(host.querySelector("article")?.textContent).toContain("3 Avenue de Paris");
+    await press("Modifier l'adresse");
+    await press("Retour au résultat");
+    expect(host.querySelector("h1")?.textContent).toContain("80,00");
 });
 
 // The bug this guards: "je ne sais pas" on what justifies the rise still led to a formal demand.
@@ -183,4 +193,9 @@ test("unsure what justifies the rise, the tenant is offered a request for the gr
     const letter = host.querySelector("article")?.textContent ?? "";
     expect(letter).toContain("Pourriez-vous me préciser le motif de cette hausse");
     expect(letter).not.toContain("mets en demeure");
+
+    await press("Modifier l'adresse");
+    expect(host.querySelector<HTMLInputElement>("#address")!.value).toBe("12 Rue de Fontenay 94300 Vincennes");
+    await press("Retour au résultat");
+    expect(host.querySelector("h1")?.textContent).toContain("d'écart par mois");
 });
