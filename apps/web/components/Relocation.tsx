@@ -73,6 +73,7 @@ export function Relocation({ rules, needs = live }: { rules: Omit<RelocationWorl
                     basisAssumed={step.basisAssumed}
                     check={step.check}
                     writable={step.writable}
+                    doubts={step.doubts}
                     onWrite={() => go({ type: "wrote", address: logement?.address })}
                     onHelp={() => go({ type: "helped" })}
                     onBack={back}
@@ -82,8 +83,10 @@ export function Relocation({ rules, needs = live }: { rules: Omit<RelocationWorl
         case "address":
             return (
                 <LetterAddressStep
-                    title="La lettre au propriétaire"
-                    lead="L'adresse du logement figure en tête de la lettre, avec le loyer que le bail peut demander."
+                    title={step.doubts.length > 0 ? "La demande de précisions" : "La lettre au propriétaire"}
+                    lead={step.doubts.length > 0
+                        ? "L'adresse du logement figure en tête de la lettre, avec le loyer de votre bail et le dernier loyer."
+                        : "L'adresse du logement figure en tête de la lettre, avec le loyer que le bail peut demander."}
                     address={step.address}
                     error={step.addressError}
                     onAddress={(address) => go({ type: "addressed", address })}

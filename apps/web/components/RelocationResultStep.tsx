@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { dayBefore, euros, frenchDay, indexPoints, ordinal, undecentFrom } from "@plafond/domain";
-import type { IndexRow, Relocation, RelocationCheck, RelocationField, RelocationPeriod } from "@plafond/domain";
+import type { IndexRow, Relocation, RelocationCheck, RelocationDoubt, RelocationField, RelocationPeriod } from "@plafond/domain";
 
 import { ResultFrame, type ResultParts } from "./ResultFrame";
 
@@ -14,6 +14,7 @@ export interface RelocationResultProps
     basisAssumed: boolean;
     check: RelocationCheck;
     writable: boolean;
+    doubts: readonly RelocationDoubt[];  // facts left unknown that could make the rise lawful: the gap is a condition, the letter a request
     onWrite?: () => void;
     onHelp?: () => void;
     onBack?: () => void;
@@ -34,9 +35,9 @@ const fieldNames: Record<RelocationField, string> = {
     index: "l'indice de référence des loyers publié à la signature du bail",
 };
 
-export function RelocationResultStep({ communeName, capped, lease, firstAssumed, basisAssumed, check, writable, onWrite, onHelp, onBack }: RelocationResultProps)
+export function RelocationResultStep({ communeName, capped, lease, firstAssumed, basisAssumed, check, writable, doubts, onWrite, onHelp, onBack }: RelocationResultProps)
 {
-    const parts = finding(lease, check, communeName);
+    const parts = finding(lease, check, communeName, doubts);
 
     return (
         <ResultFrame
@@ -57,7 +58,7 @@ export function RelocationResultStep({ communeName, capped, lease, firstAssumed,
                                 <a href="../loyer/">Vérifier le plafond du loyer</a>
                             </p>
                         )}
-                        {writable && (check.kind === "kept" || check.kind === "indexed") && (
+                        {writable && doubts.length === 0 && (check.kind === "kept" || check.kind === "indexed") && (
                             <p>
                                 Si le propriétaire refuse, saisissez d'abord la commission départementale de conciliation&nbsp;: c'est gratuit, et
                                 pour ce décret elle passe avant le juge.
@@ -69,7 +70,11 @@ export function RelocationResultStep({ communeName, capped, lease, firstAssumed,
             )}
             actions={(
                 <>
-                    {writable && <button type="button" className="primary" onClick={onWrite}>Préparer la lettre au propriétaire</button>}
+                    {writable && (
+                        <button type="button" className="primary" onClick={onWrite}>
+                            {doubts.length > 0 ? "Demander des précisions au propriétaire" : "Préparer la lettre au propriétaire"}
+                        </button>
+                    )}
                     {onHelp !== undefined && <button type="button" className="secondary" onClick={onHelp}>Trouver une aide gratuite</button>}
                 </>
             )}
@@ -78,7 +83,7 @@ export function RelocationResultStep({ communeName, capped, lease, firstAssumed,
     );
 }
 
-function finding(lease: Relocation, check: RelocationCheck, communeName: string): ResultParts
+function finding(lease: Relocation, check: RelocationCheck, communeName: string, doubts: readonly RelocationDoubt[]): ResultParts
 {
     switch (check.kind)
     {
@@ -155,7 +160,7 @@ function finding(lease: Relocation, check: RelocationCheck, communeName: string)
             };
 
         case "frozen":
-            return capped(lease, check.allowed, check.excess, (
+            return capped(lease, check.allowed, check.excess, doubts, (
                 <>
                     <p>
                         Logement classé {check.dpe}&nbsp;: depuis le 24 août 2022, le loyer d'un nouveau bail ne peut pas dépasser le dernier loyer du
@@ -167,7 +172,7 @@ function finding(lease: Relocation, check: RelocationCheck, communeName: string)
             ));
 
         case "kept":
-            return capped(lease, check.allowed, check.excess, (
+            return capped(lease, check.allowed, check.excess, doubts, (
                 <>
                     <p>
                         Le dernier loyer a été révisé dans les 12 mois avant votre bail&nbsp;: le nouveau loyer ne peut pas le dépasser (
@@ -177,7 +182,7 @@ function finding(lease: Relocation, check: RelocationCheck, communeName: string)
             ));
 
         case "indexed":
-            return capped(lease, check.allowed, check.excess, (
+            return capped(lease, check.allowed, check.excess, doubts, (
                 <>
                     <p>
                         Le dernier loyer n'a pas été révisé dans les 12 mois avant votre bail&nbsp;: il peut suivre l'indice de référence des loyers (
@@ -190,12 +195,19 @@ function finding(lease: Relocation, check: RelocationCheck, communeName: string)
     }
 }
 
-function capped(lease: Relocation, allowed: number, excess: number, children: ReactNode): ResultParts
+// The conditions under which the gap would be too much, for each fact the tenant could not tell.
+const unless: Record<RelocationDoubt, string> = { first: "si le logement a déjà été loué", basis: "si aucune exception ne s'applique" };
+
+function capped(lease: Relocation, allowed: number, excess: number, doubts: readonly RelocationDoubt[], children: ReactNode): ResultParts
 {
+    const headline = excess === 0
+        ? <h1 className="title">Aucun dépassement détecté pour cette vérification</h1>
+        : doubts.length > 0
+            ? <h1 className="headline"><span className="amount">{euros(excess)}</span> {`d'écart par mois ${doubts.map((doubt) => unless[doubt]).join(" et ")}`}</h1>
+            : <h1 className="headline"><span className="amount">{euros(excess)}</span> de trop chaque mois</h1>;
+
     return {
-        head: excess > 0
-            ? <h1 className="headline"><span className="amount">{euros(excess)}</span> de trop chaque mois</h1>
-            : <h1 className="title">Aucun dépassement détecté pour cette vérification</h1>,
+        head: headline,
         figures: (
             <dl className="figures">
                 <div className="figure">

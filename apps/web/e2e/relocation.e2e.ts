@@ -39,6 +39,34 @@ test("a tenant opened from Vincennes finds 80 € too much each month and writes
     expect(elsewhere).toEqual([]);
 });
 
+// The bug this guards: "je ne sais pas" on what justifies the rise still led to a formal demand.
+test("unsure what justifies the rise, the gap is a condition and the letter asks the landlord for the grounds", async ({ page }) =>
+{
+    await page.goto("relocation/?commune=94080");
+    await page.getByLabel("Date de signature du bail").fill("2026-09-01");
+    await page.locator('input[name="first"][value="no"]').check();
+    await page.locator('input[name="dpe"][value="D"]').check();
+    await page.locator('input[name="vacancy"][value="within"]').check();
+    await page.locator('input[name="basis"][value="unknown"]').check();
+    await page.getByLabel("Dernier loyer hors charges du locataire précédent").fill("1000");
+    await page.locator('input[name="revised"][value="yes"]').check();
+    await page.getByLabel("Loyer hors charges de votre bail").fill("1080");
+    await page.getByRole("button", { name: "Vérifier la hausse" }).click();
+
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("80,00");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("d'écart par mois si aucune exception ne s'applique");
+    await expect(page.getByRole("button", { name: "Préparer la lettre au propriétaire" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Demander des précisions au propriétaire" }).click();
+    await page.getByLabel("Adresse du logement").fill("12 Rue de Fontenay 94300 Vincennes");
+    await page.getByRole("button", { name: "Voir la lettre" }).click();
+    const letter = page.locator("article");
+    await expect(letter).toContainText("demande de précisions sur le loyer de mon nouveau bail");
+    await expect(letter).toContainText("Mon bail, signé le 1er septembre 2026, prévoit un loyer hors charges de 1 080,00");
+    await expect(letter).toContainText("Le dernier loyer hors charges indiqué était de 1 000,00");
+    await expect(letter).toContainText("Pourriez-vous me préciser le motif de cette hausse et me transmettre les éléments qui justifient le montant retenu");
+    await expect(letter).not.toContainText("mets en demeure");
+});
+
 test("opened bare, the form asks for the commune; a first letting in Montreuil leads to the rent cap", async ({ page }) =>
 {
     await page.setViewportSize({ width: 320, height: 640 });
