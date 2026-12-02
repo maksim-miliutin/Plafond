@@ -178,7 +178,7 @@ export function pageMetadata(path: string): Metadata
 function described(page: Page): Metadata
 {
     const url = `${siteUrl}/${page.path}`;
-    const image = { url: `${siteUrl}/og.png`, width: 1200, height: 630, alt: "Plafond\u00A0: vérifiez vos droits de locataire" };
+    const image = { url: `${siteUrl}/og-v2.png`, width: 1200, height: 630, alt: "Plafond\u00A0: vérifiez vos droits de locataire" };
 
     const shared = { locale: "fr_FR", siteName: "Plafond", url, title: page.title, description: page.description, images: [image] };
 
