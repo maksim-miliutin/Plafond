@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { expect, test } from "vitest";
 
-import og from "../public/og.png?inline";
+import og from "../public/og-v2.png?inline";
 import * as home from "../app/page";
 import * as rent from "../app/loyer/page";
 import * as energy from "../app/dpe/page";
@@ -34,7 +34,7 @@ test("a shared link shows the large card, with the page's own words and its cano
     const described = pageMetadata("depot/");
 
     expect(described.alternates?.canonical).toBe(`${siteUrl}/depot/`);
-    expect(described.openGraph).toMatchObject({ url: `${siteUrl}/depot/`, locale: "fr_FR", siteName: "Plafond", images: [{ url: `${siteUrl}/og.png`, width: 1200, height: 630 }] });
+    expect(described.openGraph).toMatchObject({ url: `${siteUrl}/depot/`, locale: "fr_FR", siteName: "Plafond", images: [{ url: `${siteUrl}/og-v2.png`, width: 1200, height: 630 }] });
     expect(described.twitter).toMatchObject({ card: "summary_large_image" });
 });
 
@@ -44,7 +44,7 @@ test("the notice check names its author and the day it first went live, and the 
     expect(pageMetadata("preavis/")).toMatchObject({
         alternates: { canonical: `${siteUrl}/preavis/` },
         authors: [{ name: "Maksim Miliutin" }],
-        openGraph: { type: "article", publishedTime: "2026-11-10T18:02:32Z", url: `${siteUrl}/preavis/`, images: [{ url: `${siteUrl}/og.png` }] },
+        openGraph: { type: "article", publishedTime: "2026-11-10T18:02:32Z", url: `${siteUrl}/preavis/`, images: [{ url: `${siteUrl}/og-v2.png` }] },
         twitter: { card: "summary_large_image" },
     });
     expect(pageMetadata("depot/").authors).toBeUndefined();
