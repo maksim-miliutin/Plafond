@@ -24,6 +24,7 @@ export function QuartierPage({ place }: { place: PlacePage })
             </p>
             <a className="primary link-button" href="../../loyer/">Vérifier mon loyer</a>
             <a className="rule" href={`../../arrondissements/${districtSlug(place.arrondissement)}/`}>Les autres quartiers du {district}</a>
+            <a className="rule" href="../../guides/encadrement-des-loyers-paris/">Comprendre l'encadrement des loyers à Paris</a>
             <RentGrid caption="Logement loué vide" rents={place.rents} periods={periodsOf.paris} pick={(rent) => rent.empty} />
             <RentGrid caption="Logement loué meublé" rents={place.rents} periods={periodsOf.paris} pick={(rent) => rent.furnished} />
             {example !== undefined && (
