@@ -30,11 +30,15 @@ test("the arrondissement page links each of its quartiers and gives the span of 
     expect(page).toContain("28,10\u00A0€");
     expect(page).toContain("48,60\u00A0€");
     expect(page).toMatch(/href="\.\.\/\.\.\/loyer\/"/);
+    expect(page).toContain('href="../../guides/encadrement-des-loyers-paris/"');
 });
 
-test("each quartier page leads back to its arrondissement", () =>
+test("each quartier page links to its arrondissement and the Paris rent cap guide", () =>
 {
-    expect(renderToStaticMarkup(<QuartierPage place={fifth.quartiers[3]!} />)).toContain('href="../../arrondissements/paris-5e/"');
+    const page = renderToStaticMarkup(<QuartierPage place={fifth.quartiers[3]!} />);
+
+    expect(page).toContain('href="../../arrondissements/paris-5e/"');
+    expect(page).toContain('href="../../guides/encadrement-des-loyers-paris/"');
     expect(renderToStaticMarkup(<QuartierPage place={{ ...fifth.quartiers[3]!, arrondissement: 1 }} />)).toContain('href="../../arrondissements/paris-1er/"');
 });
 

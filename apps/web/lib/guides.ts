@@ -119,17 +119,18 @@ export const guides: readonly GuideText[] = [
     {
         slug: "encadrement-des-loyers-paris",
         label: "L'encadrement des loyers à Paris",
-        title: "Encadrement des loyers à Paris\u00A0: les règles | Plafond",
-        description: "Loyer de référence, plafond majoré, complément de loyer, trop-perçu\u00A0: comment fonctionne l'encadrement des loyers à Paris et comment vérifier le vôtre.",
+        title: "Encadrement des loyers à Paris\u00A0: vérifiez le vôtre | Plafond",
+        description: "Vérifiez le loyer de base de votre logement à Paris à partir de votre adresse et de votre bail. Un exemple explique le calcul du plafond hors charges.",
         heading: "Encadrement des loyers à Paris\u00A0: comment vérifier votre loyer",
-        intro: "À Paris, le loyer des logements loués en résidence principale, vides ou meublés, est encadré pour les baux signés depuis le 1er juillet 2019.",
-        check: { text: "Vérifier mon loyer", href: "loyer/" },
+        intro: "À Paris, le loyer des logements loués en résidence principale, vides ou meublés, est encadré pour les baux signés depuis le 1er juillet 2019. Le simulateur se sert de votre adresse et des caractéristiques du logement pour trouver le plafond applicable à votre bail.",
+        check: { text: "Vérifier mon loyer à Paris", href: "loyer/" },
         sections: [
             {
                 heading: "Le plafond",
                 paragraphs: [
                     "Chaque année, un arrêté du préfet fixe un loyer de référence par mètre carré selon le quartier, le nombre de pièces, l'époque de construction et le type de location. Le loyer de base ne peut pas dépasser le loyer de référence majoré, c'est-à-dire le loyer de référence augmenté de 20\u00A0%.",
                     "L'arrêté qui compte est celui en vigueur à la date de signature du bail.",
+                    "Exemple avec un loyer de référence majoré fictif\u00A0: pour une surface habitable de 30\u00A0m² et un loyer de référence majoré de 31\u00A0€/m², le plafond du loyer de base est de 930\u00A0€ hors charges par mois.",
                 ],
             },
             {
@@ -183,11 +184,11 @@ export const guides: readonly GuideText[] = [
     {
         slug: "preavis-de-depart",
         label: "Le préavis de départ",
-        title: "Préavis de départ du locataire\u00A0: 1 ou 3 mois | Plafond",
-        description: "Trois mois pour un logement vide, un mois en zone tendue, pour un meublé ou dans certains cas\u00A0: comment donner son préavis et quand il commence.",
+        title: "Préavis de départ\u00A0: calculez la date de fin | Plafond",
+        description: "Préavis de 1 ou 3 mois selon votre logement. Calculez sa date de fin et le loyer du dernier mois à partir de la date de réception de votre lettre.",
         heading: "Préavis de départ\u00A0: combien de temps avant de quitter le logement\u00A0?",
-        intro: "Le locataire peut quitter son logement à tout moment, à condition de prévenir le propriétaire et de respecter un délai de préavis.",
-        check: { text: "Calculer mon préavis", href: "preavis/" },
+        intro: "Le locataire peut quitter son logement à tout moment, à condition de prévenir le propriétaire et de respecter un délai de préavis. Indiquez le type de logement et la date de réception de votre lettre pour calculer la fin de votre préavis.",
+        check: { text: "Calculer la fin de mon préavis", href: "preavis/" },
         sections: [
             {
                 heading: "La durée du préavis",
@@ -220,11 +221,11 @@ export const guides: readonly GuideText[] = [
     {
         slug: "revision-du-loyer",
         label: "La révision annuelle du loyer",
-        title: "Révision du loyer et IRL\u00A0: règles et valeurs | Plafond",
-        description: "Quand le propriétaire peut augmenter le loyer chaque année, comment l'indice de référence des loyers limite la hausse, et quand elle est interdite.",
-        heading: "Révision annuelle du loyer\u00A0: ce que le propriétaire peut demander",
-        intro: "En cours de bail, le loyer ne peut augmenter qu'une fois par an, et seulement si le bail le prévoit.",
-        check: { text: "Vérifier ma hausse de loyer", href: "revision/" },
+        title: "Loyer indexé\u00A0: calculer la révision avec l'IRL | Plafond",
+        description: "Calculez la révision de votre loyer avec l'indice de référence des loyers (IRL), puis comparez le résultat avec la hausse demandée par votre propriétaire.",
+        heading: "Loyer indexé\u00A0: comment calculer la révision annuelle\u00A0?",
+        intro: "En cours de bail, le loyer ne peut augmenter qu'une fois par an, et seulement si le bail le prévoit. Le simulateur compare la hausse demandée à celle que permet l'indice de référence des loyers (IRL).",
+        check: { text: "Vérifier ma hausse avec l'IRL", href: "revision/" },
         sections: [
             {
                 heading: "Une clause est nécessaire",
@@ -236,6 +237,7 @@ export const guides: readonly GuideText[] = [
                 heading: "Une hausse plafonnée par l'indice",
                 paragraphs: [
                     "La hausse ne peut pas dépasser la variation de l'indice de référence des loyers publié par l'Insee, entre le trimestre indiqué au bail et le même trimestre de l'année suivante.",
+                    "Exemple avec des indices fictifs\u00A0: si la révision est permise, un loyer de 800\u00A0€ hors charges, un ancien IRL de 136 et un nouvel IRL de 138 donnent un loyer révisé de 811,76\u00A0€ hors charges (800 × 138 ÷ 136).",
                 ],
             },
             {
@@ -251,7 +253,7 @@ export const guides: readonly GuideText[] = [
                 ],
             },
         ],
-        sources: [adil],
+        sources: [{ text: "Révision du loyer (Service public)", href: "https://www.service-public.gouv.fr/particuliers/vosdroits/F13723" }, adil],
     },
     {
         slug: "complement-de-loyer",

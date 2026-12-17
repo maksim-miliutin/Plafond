@@ -31,6 +31,7 @@ export function DistrictPage({ district }: { district: District })
                 ))}
             </ul>
             <a className="primary link-button" href="../../loyer/">Vérifier mon loyer</a>
+            <a className="rule" href="../../guides/encadrement-des-loyers-paris/">Comprendre l'encadrement des loyers à Paris</a>
             <p className="fine">Une information générale, pas un conseil juridique. <a href="../../mentions/">Mentions légales</a></p>
         </main>
     );
