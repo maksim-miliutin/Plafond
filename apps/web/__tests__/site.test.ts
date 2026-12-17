@@ -74,12 +74,16 @@ test("the preview card is 1200 by 630", () =>
     expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
 });
 
-// Seen live: the deploy handed over http://maksim-miliutin.com/Plafond, and a sitemap of http addresses tells search
-// engines about a second, insecure copy of every page.
-test("the site's address is always https once deployed, while a local run keeps its own", () =>
+test("a build served at the old Pages address still names leplafond.org in its search metadata", () =>
 {
-    expect(siteFrom("http://maksim-miliutin.com/Plafond")).toBe("https://maksim-miliutin.com/Plafond");
-    expect(siteFrom("https://maksim-miliutin.com/Plafond/")).toBe("https://maksim-miliutin.com/Plafond");
+    expect(siteFrom("http://maksim-miliutin.com/Plafond")).toBe("https://leplafond.org");
+    expect(siteFrom("https://maksim-miliutin.com/Plafond/")).toBe("https://leplafond.org");
+    expect(siteFrom("https://leplafond.org/")).toBe("https://leplafond.org");
+});
+
+test("other deployment addresses use https while local builds keep their own origin", () =>
+{
+    expect(siteFrom("http://preview.example.org/")).toBe("https://preview.example.org");
     expect(siteFrom("http://localhost:3000")).toBe("http://localhost:3000");
     expect(siteFrom(undefined)).toBe("http://localhost:3000");
 });
