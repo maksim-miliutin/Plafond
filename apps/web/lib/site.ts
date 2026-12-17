@@ -33,7 +33,9 @@ export function siteFrom(given: string | undefined): string
 {
     const address = (given ?? "http://localhost:3000").replace(/\/$/, "");
 
-    return address.startsWith("http://localhost") ? address : address.replace(/^http:\/\//, "https://");
+    const secure = address.startsWith("http://localhost") ? address : address.replace(/^http:\/\//, "https://");
+
+    return secure === "https://maksim-miliutin.com/Plafond" ? "https://leplafond.org" : secure;
 }
 
 // Search engines and link previews want absolute addresses; the deploy passes the site's own, a local run its port.
