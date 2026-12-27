@@ -2,6 +2,7 @@
 /// <reference types="vite/client" />
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, test } from "vitest";
 
 import { indexOf, relocationRulesOf, zoneListsOf } from "@plafond/import";
@@ -47,6 +48,24 @@ async function open(search: string): Promise<HTMLElement>
 }
 
 const chosen = (host: HTMLElement) => host.querySelector<HTMLInputElement>("#commune")!.value;
+
+test("the exported form cannot accept answers before the browser resolves the initial commune", () =>
+{
+    const host = document.createElement("div");
+    host.innerHTML = renderToStaticMarkup(<Relocation rules={given} />);
+    expect(host.querySelector<HTMLInputElement>("#commune")!.disabled).toBe(true);
+    expect(host.querySelector<HTMLInputElement>("#signedOn")!.disabled).toBe(true);
+    expect(host.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
+});
+
+test("a remembered commune initializes the form and an explicit link takes priority", async () =>
+{
+    window.localStorage.setItem("plafond.logement", JSON.stringify({ commune: { code: "93066", name: "Saint-Denis" } }));
+    const saved = await open("");
+    expect(chosen(saved)).toBe("Saint-Denis (93)");
+    expect(saved.querySelector<HTMLInputElement>("#signedOn")!.disabled).toBe(false);
+    expect(chosen(await open("?commune=94080"))).toBe("Vincennes (94)");
+});
 
 test("a link naming Saint-Denis chooses it, and a code the list does not hold leaves the choice to the tenant", async () =>
 {

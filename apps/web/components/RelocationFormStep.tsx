@@ -15,6 +15,7 @@ export interface RelocationFormProps
     errors: RelocationErrors;
     world: Pick<RelocationWorld, "communes" | "lists" | "periods">;
     onAnswer?: (fields: RelocationFields) => void;
+    ready?: boolean;
 }
 
 const firsts: [string, string][] = [["no", "non, il a déjà été loué"], ["yes", "oui, c'est sa première location"], ["unknown", "je ne sais pas"]];
@@ -51,7 +52,7 @@ function reachSaid(reach: Reach, name: string): string
     }
 }
 
-export function RelocationFormStep({ fields, errors, world, onAnswer }: RelocationFormProps)
+export function RelocationFormStep({ fields, errors, world, onAnswer, ready = true }: RelocationFormProps)
 {
     const [deciding, setDeciding] = useState<Deciding>(() => Object.fromEntries(deciders.map((key) => [key, fields[key]])) as Deciding);
     const named = communeNamed(deciding.commune, world.communes);
@@ -62,6 +63,10 @@ export function RelocationFormStep({ fields, errors, world, onAnswer }: Relocati
     function answer(event: FormEvent<HTMLFormElement>)
     {
         event.preventDefault();
+        if (!ready)
+        {
+            return;
+        }
         onAnswer?.(readForm(new FormData(event.currentTarget), Object.keys(relocationStart.fields) as (keyof RelocationFields)[]));
     }
 
@@ -97,8 +102,9 @@ export function RelocationFormStep({ fields, errors, world, onAnswer }: Relocati
                     listed={listed}
                     value={fields.commune}
                     error={errors.commune}
+                    disabled={!ready}
                 />
-                <Typed id="signedOn" label="Date de signature du bail" type="date" value={fields.signedOn} error={errors.signedOn} />
+                <Typed id="signedOn" label="Date de signature du bail" type="date" value={fields.signedOn} error={errors.signedOn} disabled={!ready} />
                 <p className="hint" aria-live="polite">{reachSaid(reach, named === undefined || named === "several" ? "" : named.name)}</p>
                 {needed.includes("first") && (
                     <>
@@ -135,7 +141,7 @@ export function RelocationFormStep({ fields, errors, world, onAnswer }: Relocati
                         )}
                     </>
                 )}
-                <button type="submit" className="primary">Vérifier la hausse</button>
+                <button type="submit" className="primary" disabled={!ready}>Vérifier la hausse</button>
             </LocalForm>
             <aside className="note">
                 <p>Le calcul se fait sur votre appareil. Votre logement reste sur cet appareil jusqu'à ce que vous l'effaciez. Rien n'est envoyé à Plafond.</p>

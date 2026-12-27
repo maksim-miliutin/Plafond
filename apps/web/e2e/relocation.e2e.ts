@@ -1,6 +1,36 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+test("the initial form cannot accept a date before the linked commune is ready", async ({ page }) =>
+{
+    let release!: () => void;
+    const scripts = new Promise<void>((resolve) => { release = resolve; });
+    await page.route("**/_next/static/**/*.js", async (route) =>
+    {
+        await scripts;
+        await route.continue();
+    });
+
+    try
+    {
+        await page.goto("/relocation/?commune=94080", { waitUntil: "commit" });
+        await expect(page.getByLabel("Commune du logement")).toBeDisabled();
+        await expect(page.getByLabel("Date de signature du bail")).toBeDisabled();
+        await expect(page.getByRole("button", { name: "Vérifier la hausse" })).toBeDisabled();
+    }
+    finally
+    {
+        release();
+    }
+
+    const date = page.getByLabel("Date de signature du bail");
+    await expect(date).toBeEnabled();
+    await expect(page.getByLabel("Commune du logement")).toHaveValue("Vincennes (94)");
+    await date.fill("2026-09-01");
+    await expect(date).toHaveValue("2026-09-01");
+    await expect(page.locator('input[name="first"][value="no"]')).toBeVisible();
+});
+
 // The acceptance case: a D dwelling in Vincennes relet after two months, its last rent of 1 000 € revised in the year before;
 // 1 080 € asked is 80 € too much each month.
 test("a tenant opened from Vincennes finds 80 € too much each month and writes to the landlord, and nothing typed leaves the phone", async ({ page, baseURL }) =>
