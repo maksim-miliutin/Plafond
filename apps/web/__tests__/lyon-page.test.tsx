@@ -52,3 +52,13 @@ test("a commune page goes back to the plan of Lyon and Villeurbanne, not to the 
 {
     expect(page).toMatch(/<a class="back" href="\.\.\/">Lyon et Villeurbanne<\/a>/);
 });
+
+test("the 2026 commune page links the independently checked dataset, without claiming geometry parity", () =>
+{
+    const latest = renderToStaticMarkup(<LyonPage commune={{ ...third, decree: { ...decree, from: "2026-11-01", until: "2027-11-01" } }} />);
+
+    expect(latest).toContain('href="https://www.data.gouv.fr/datasets/encadrement-des-loyers-de-la-metropole-de-lyon-2026-2027"');
+    expect(latest).toContain("Licence Ouverte 2.0");
+    expect(latest).toContain("sans vérification des contours ni du simulateur");
+    expect(page).not.toContain("https://www.data.gouv.fr/datasets/encadrement-des-loyers-de-la-metropole-de-lyon-2026-2027");
+});

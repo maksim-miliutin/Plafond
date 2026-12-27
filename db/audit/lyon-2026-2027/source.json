@@ -1,0 +1,11 @@
+{
+  "title": "Encadrement des loyers de la Métropole de Lyon 2026-2027",
+  "publisher": "Métropole de Lyon",
+  "dataset": "https://www.data.gouv.fr/datasets/encadrement-des-loyers-de-la-metropole-de-lyon-2026-2027",
+  "license": "Licence Ouverte 2.0",
+  "resource_id": "1ada235c-e0d2-498a-8903-f3b08163773f",
+  "resource_url": "https://data.grandlyon.com/geoserver/metropole-de-lyon/ows?SERVICE=WFS&VERSION=2.0.0&request=GetFeature&typename=metropole-de-lyon:car_care.carencadrmtloyer_2026_2027&outputFormat=CSV&SRSNAME=EPSG:4326",
+  "data_updated": "2026-12-17T08:30:15.777000+00:00",
+  "retrieved_on": "2026-12-25",
+  "csv_sha256": "3abfae285e1b9e170ba31c6932c5dd7eec3afca03f84f94aa99a273d7788ae01"
+}

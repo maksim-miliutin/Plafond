@@ -13,6 +13,8 @@ export interface CityCopy
     neighbours: string;
 }
 
+export const lyon2026Dataset = "https://www.data.gouv.fr/datasets/encadrement-des-loyers-de-la-metropole-de-lyon-2026-2027";
+
 export const territories = {
     label: "Les territoires où les loyers sont encadrés",
     href: "https://www.anil.org/aj-experimentation-encadrement-niveau-loyers-zones-tendues/",
