@@ -43,10 +43,20 @@ export function lyonTable(text: string): LyonTable
 {
     const body = text.replace(/^\uFEFF/, "");
     const rows = body.trimStart().startsWith("{") ? featuresOf(body) : rowsOf(body);
+    if (rows.length === 0)
+    {
+        throw new LyonError("the table holds no IRIS");
+    }
+
     const table: LyonTable = { zones: new Map(), values: new Map(), communes: new Map(), rings: rows.every((row) => row.rings !== null) ? new Map() : null };
 
     for (const row of rows)
     {
+        if (table.zones.has(row.iris))
+        {
+            throw new LyonError(`IRIS ${row.iris} occurs more than once`);
+        }
+
         const known = table.values.get(row.zone);
         if (known !== undefined && JSON.stringify(known) !== JSON.stringify(row.values))
         {
@@ -141,12 +151,50 @@ function rowFrom(iris: unknown, zone: unknown, commune: unknown, values: unknown
 {
     const code = Number(iris);
     const area = Number(zone);
-    if (!Number.isInteger(code) || !Number.isInteger(area) || typeof commune !== "string")
+    if (!positiveInteger(iris) || !positiveInteger(zone) || typeof commune !== "string" || commune.trim() === "")
     {
         throw new LyonError(`a row names IRIS "${String(iris)}" in zone "${String(zone)}" of "${String(commune)}"`);
     }
 
+    if (rings !== null)
+    {
+        validateRings(rings, code);
+    }
+
     return { iris: code, zone: area, commune, values: typeof values === "string" ? JSON.parse(values.replace(/'/g, "\"")) : values, rings };
+}
+
+function positiveInteger(value: unknown): boolean
+{
+    if (typeof value !== "number" && (typeof value !== "string" || !/^\d+$/.test(value)))
+    {
+        return false;
+    }
+
+    const number = Number(value);
+    return Number.isSafeInteger(number) && number > 0;
+}
+
+function validateRings(rings: Position[][], iris: number): void
+{
+    const valid = Array.isArray(rings) && rings.length > 0 && rings.every((ring) =>
+    {
+        if (!Array.isArray(ring) || ring.length < 4 || !ring.every((point) =>
+            Array.isArray(point) && point.length === 2 &&
+            Number.isFinite(point[0]) && Number.isFinite(point[1]) &&
+            Math.abs(point[0]) <= 180 && Math.abs(point[1]) <= 90))
+        {
+            return false;
+        }
+
+        const first = ring[0]!;
+        const last = ring[ring.length - 1]!;
+        return first[0] === last[0] && first[1] === last[1];
+    });
+    if (!valid)
+    {
+        throw new LyonError(`IRIS ${iris} has an invalid polygon ring`);
+    }
 }
 
 function ringsOf(wkt: string): Position[][]
@@ -168,6 +216,12 @@ function rentsAt(nested: unknown, path: readonly string[], iris: number): Rents
     if (typeof reference !== "number" || typeof majored !== "number" || typeof minored !== "number")
     {
         throw new LyonError(`IRIS ${iris} has no rents for ${path.join(", ")}`);
+    }
+
+    if (![reference, majored, minored].every((rent) => rent >= 0 && Number.isSafeInteger(Math.round(rent * 100))) ||
+        minored > reference || reference > majored)
+    {
+        throw new LyonError(`IRIS ${iris} has invalid rents for ${path.join(", ")}`);
     }
 
     return { reference: Math.round(reference * 100), majored: Math.round(majored * 100), minored: Math.round(minored * 100) };
