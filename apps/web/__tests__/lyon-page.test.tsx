@@ -59,6 +59,7 @@ test("the 2026 commune page links the independently checked dataset, without cla
 
     expect(latest).toContain('href="https://www.data.gouv.fr/datasets/encadrement-des-loyers-de-la-metropole-de-lyon-2026-2027"');
     expect(latest).toContain("Licence Ouverte 2.0");
-    expect(latest).toContain("sans vérification des contours ni du simulateur");
+    expect(latest).toContain("Deux contours du 8e arrondissement de Lyon");
+    expect(latest).toContain("Le simulateur de la Métropole reste à vérifier");
     expect(page).not.toContain("https://www.data.gouv.fr/datasets/encadrement-des-loyers-de-la-metropole-de-lyon-2026-2027");
 });

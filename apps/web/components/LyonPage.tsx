@@ -39,7 +39,7 @@ export function LyonPage({ commune }: { commune: CommunePage })
                     <li><a href={commune.decree.url}>{commune.decree.title}</a></li>
                     {commune.decree.extension !== undefined && <li><a href={commune.decree.extension.url}>{commune.decree.extension.title}</a>, qui le proroge</li>}
                     {commune.decree.from === "2026-11-01" && (
-                        <li><a href={lyon2026Dataset}>Données de la Métropole de Lyon 2026-2027</a>, Licence Ouverte 2.0. Barèmes et secteurs IRIS vérifiés sur le CSV publié, sans vérification des contours ni du simulateur.</li>
+                        <li><a href={lyon2026Dataset}>Données de la Métropole de Lyon 2026-2027</a>, Licence Ouverte 2.0. Barèmes et secteurs IRIS vérifiés sur le CSV publié. Deux contours du 8e arrondissement de Lyon diffèrent de ceux de 2025, que Plafond utilise encore. Le simulateur de la Métropole reste à vérifier.</li>
                     )}
                 </ul>
             </section>
