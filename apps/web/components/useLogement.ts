@@ -49,6 +49,12 @@ function stored(): string | null
     }
 }
 
+// Read the browser's current home when a form initializes, even before its subscription has updated.
+export function currentLogement(): Logement | undefined
+{
+    return logementFrom(stored());
+}
+
 // The page is built once for everyone, so the first render knows no home; the browser's own comes right after.
 export function useLogement(): Logement | undefined
 {

@@ -12,7 +12,7 @@ import { LetterAddressStep } from "./LetterAddressStep";
 import { LetterStep } from "./LetterStep";
 import { RelocationFormStep } from "./RelocationFormStep";
 import { RelocationResultStep } from "./RelocationResultStep";
-import { rememberAddress, useLogement } from "./useLogement";
+import { currentLogement, rememberAddress, useLogement } from "./useLogement";
 
 export interface RelocationNeeds
 {
@@ -24,21 +24,19 @@ const live: RelocationNeeds = { now: () => new Date() };
 export function Relocation({ rules, needs = live }: { rules: Omit<RelocationWorld, "communes" | "on"> & { communes: string }; needs?: RelocationNeeds })
 {
     const communes = useMemo(() => unpackRegion(rules.communes), [rules.communes]);
-    const [step, setStep] = useState<RelocationStep>(relocationStart);
+    const [initialized, setStep] = useState<RelocationStep | null>(null);
+    const step = initialized ?? relocationStart;
     const logement = useLogement();
-    const remembered = logement?.commune?.code;
     const world = { ...rules, communes, on: todayInParis(needs.now()) };
 
-    // The link's code, or the home kept on the device, is read in the browser: the page is built once for every commune. An
-    // unknown code leaves the choice open.
+    // Resolve the initial commune before enabling the form. Otherwise its key can change after the tenant has entered a date.
     useEffect(() =>
     {
-        const commune = communeOf(window.location.search, communes, remembered);
-        if (commune !== undefined)
-        {
-            setStep((current) => current.at === "form" && current.fields.commune === "" ? { ...current, fields: { ...current.fields, commune: labelOf(commune) } } : current);
-        }
-    }, [communes, remembered]);
+        const commune = communeOf(window.location.search, communes, currentLogement()?.commune?.code);
+        setStep((current) => current ?? (commune === undefined
+            ? relocationStart
+            : { ...relocationStart, fields: { ...relocationStart.fields, commune: labelOf(commune) } }));
+    }, [communes]);
 
     useEffect(() =>
     {
@@ -52,7 +50,7 @@ export function Relocation({ rules, needs = live }: { rules: Omit<RelocationWorl
             rememberAddress(event.address);
         }
 
-        setStep((current) => nextRelocation(current, event, world));
+        setStep((current) => current === null ? null : nextRelocation(current, event, world));
     }
 
     const back = () => go({ type: "back" });
@@ -60,8 +58,7 @@ export function Relocation({ rules, needs = live }: { rules: Omit<RelocationWorl
     switch (step.at)
     {
         case "form":
-            // The commune filled in from the link or the home arrives after the first paint: the form starts again from it.
-            return <RelocationFormStep key={step.fields.commune} fields={step.fields} errors={step.errors} world={world} onAnswer={(fields) => go({ type: "answered", fields })} />;
+            return <RelocationFormStep key={step.fields.commune} fields={step.fields} errors={step.errors} world={world} ready={initialized !== null} onAnswer={(fields) => go({ type: "answered", fields })} />;
 
         case "result":
             return (

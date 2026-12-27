@@ -43,10 +43,11 @@ export interface TypedProps
     type?: "text" | "date" | "address";
     value: string;
     error: string | undefined;
+    disabled?: boolean;
     onValue?: (value: string) => void;  // for a form that fills in another answer from this one
 }
 
-export function Typed({ id, label, hint, type = "text", value, error, onValue }: TypedProps)
+export function Typed({ id, label, hint, type = "text", value, error, disabled, onValue }: TypedProps)
 {
     const [typed, setTyped] = useState(value);
     const spelled = type === "date" && isDay(typed);
@@ -67,6 +68,7 @@ export function Typed({ id, label, hint, type = "text", value, error, onValue }:
                 inputMode={type === "text" ? "decimal" : undefined}
                 autoComplete={type === "address" ? "street-address" : undefined}
                 defaultValue={value}
+                disabled={disabled}
                 onChange={(event) =>
                 {
                     setTyped(event.currentTarget.value);
@@ -90,9 +92,10 @@ export interface ListedProps
     listed: readonly string[];  // the answers the browser suggests as the tenant types
     value: string;
     error: string | undefined;
+    disabled?: boolean;
 }
 
-export function Listed({ id, label, hint, listed, value, error }: ListedProps)
+export function Listed({ id, label, hint, listed, value, error, disabled }: ListedProps)
 {
     const notes = [hint === undefined ? null : `${id}-hint`, error === undefined ? null : `${id}-error`].filter((note) => note !== null);
 
@@ -105,6 +108,7 @@ export function Listed({ id, label, hint, listed, value, error }: ListedProps)
                 name={id}
                 list={`${id}-list`}
                 defaultValue={value}
+                disabled={disabled}
                 className="field"
                 autoComplete="off"
                 aria-invalid={error === undefined ? undefined : true}
