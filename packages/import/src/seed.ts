@@ -151,7 +151,7 @@ const lyonTables = new Map([
     [2025, "lyon-2025-2026.csv"],
 ]);
 
-// The Métropole published no table for the 2021 decree and none yet for 2026, so those rents are copied from the decrees' annexes.
+// The 2021 and 2026 seeds use the decrees' annexes. The 2026 values were later checked against the Métropole's CSV.
 const lyonAnnexes = new Map([
     [2021, { annex: "lyon-annex-2021.csv", sectors: "lyon-sectors-2021.csv" }],
     [2026, { annex: "lyon-annex-2026.csv", sectors: "lyon-sectors-2026.csv" }],

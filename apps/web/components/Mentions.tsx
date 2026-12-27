@@ -1,3 +1,4 @@
+import { lyon2026Dataset } from "../lib/city-copy";
 import { licencesFile, software } from "../lib/software";
 import { Brand } from "./Brand";
 
@@ -52,6 +53,11 @@ export function Mentions()
                     Loyers de référence de la Ville de Paris et arrêtés du préfet de la région Île-de-France, loyers de référence de
                     la Métropole de Lyon et arrêtés du préfet du Rhône, adresses et plan de
                     l'IGN, diagnostics de performance énergétique publiés par l'ADEME.
+                </p>
+                <p>
+                    Pour Lyon et Villeurbanne, les barèmes et secteurs IRIS issus de l'arrêté de 2026 ont été comparés le 25 décembre 2026 aux{" "}
+                    <a href={lyon2026Dataset}>données 2026-2027 publiées par la Métropole de Lyon</a> (Licence Ouverte 2.0).
+                    Les contours géographiques et le simulateur de la Métropole n'ont pas été vérifiés lors de cette comparaison.
                 </p>
             </section>
             <section className="findings">

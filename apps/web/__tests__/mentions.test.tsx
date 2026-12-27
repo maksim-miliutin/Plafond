@@ -57,3 +57,11 @@ test("the notice lists the software and fonts the site ships, each with its lice
 
     expect(page).toMatch(/<a[^>]*href="\.\.\/licences\.txt"[^>]*>/);
 });
+
+test("the notice attributes the Lyon 2026-2027 source and limits the audit claim", () =>
+{
+    expect(page).toContain('href="https://www.data.gouv.fr/datasets/encadrement-des-loyers-de-la-metropole-de-lyon-2026-2027"');
+    expect(page).toContain("Licence Ouverte 2.0");
+    expect(page).toContain("25 décembre 2026");
+    expect(page).toContain("Les contours géographiques et le simulateur");
+});
