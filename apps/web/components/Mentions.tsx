@@ -57,7 +57,7 @@ export function Mentions()
                 <p>
                     Pour Lyon et Villeurbanne, les barèmes et secteurs IRIS issus de l'arrêté de 2026 ont été comparés le 25 décembre 2026 aux{" "}
                     <a href={lyon2026Dataset}>données 2026-2027 publiées par la Métropole de Lyon</a> (Licence Ouverte 2.0).
-                    Les contours géographiques et le simulateur de la Métropole n'ont pas été vérifiés lors de cette comparaison.
+                    Deux contours du 8e arrondissement de Lyon diffèrent entre les publications 2025 et 2026. Plafond utilise encore ceux de 2025. Le simulateur de la Métropole reste à vérifier.
                 </p>
             </section>
             <section className="findings">

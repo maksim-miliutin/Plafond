@@ -38,7 +38,9 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm test
       - name: Lyon 2026-2027 source parity
-        run: python3 db/audit/lyon-2026-2027/compare.py
+        run: |
+          python3 db/audit/lyon-2026-2027/compare.py
+          python3 db/audit/lyon-2026-2027/geometry.py
       - run: npm run build
 
   # Browsers cannot be fetched where the steps are prepared, so this job is their only run.
