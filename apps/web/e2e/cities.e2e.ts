@@ -161,7 +161,19 @@ test("the first screen links the two cities, the region and the rest of France, 
 
     await expect(page.getByRole("navigation", { name: "Villes" }).getByRole("link")).toHaveCount(4);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-    await page.waitForLoadState("networkidle");
+    // The local plans are already in the page. Verify that hydration made them interactive instead of
+    // waiting for WebKit to report global network idleness, which is not an application readiness signal.
+    const panel = page.getByRole("tabpanel");
+    const lyon = page.getByRole("tab", { name: "Lyon", exact: true });
+    const paris = page.getByRole("tab", { name: "Grand Paris", exact: true });
+    await expect(panel.locator("svg")).toHaveAttribute("aria-label", /^Plan du Grand Paris/);
+    await lyon.click();
+    await expect(lyon).toHaveAttribute("aria-selected", "true");
+    await expect(panel.locator("svg")).toHaveAttribute("aria-label", /^Plan de Lyon/);
+    await paris.click();
+    await expect(paris).toHaveAttribute("aria-selected", "true");
+    await expect(panel.locator("svg")).toHaveAttribute("aria-label", /^Plan du Grand Paris/);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
     expect(elsewhere).toEqual([]);
 });
 
