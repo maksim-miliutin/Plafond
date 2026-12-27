@@ -1,3 +1,4 @@
+/// <reference types="node" />
 /// <reference types="vite/client" />
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
